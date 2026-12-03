@@ -27,7 +27,15 @@
     "purpose_change_note": { "type": ["string", "null"], "maxLength": 1000, "description": "Free text about the change of purpose (stage, documents, terms); shown next to the yes/no flag" },
     "target_purpose_id": { "type": ["string", "null"], "x-ref": "land_purpose" },
     "owner_name": { "type": "string", "minLength": 1, "maxLength": 300, "x-sensitive": true },
-    "owner_phone": { "type": ["string", "null"], "pattern": "^\\+?[0-9 ()-]{7,20}$", "x-sensitive": true },
+    "owner_phones": {
+      "type": "array",
+      "description": "Owner's phone numbers, the main one first",
+      "items": { "type": "string", "pattern": "^\\+?[0-9 ()-]{7,20}$" },
+      "maxItems": 10,
+      "default": [],
+      "x-sensitive": true,
+      "x-replaces": "owner_phone"
+    },
     "currency": { "type": "string", "enum": ["USD", "EUR", "UAH"], "default": "USD" },
     "price_per_sotka": { "type": ["number", "null"], "minimum": 0, "x-sql": "numeric(14,2)", "x-scale": 2 },
     "price_total": { "type": ["number", "null"], "minimum": 0, "x-sql": "numeric(16,2)", "x-scale": 2 },

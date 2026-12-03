@@ -60,7 +60,7 @@
           "type": "HorizontalLayout",
           "elements": [
             { "type": "Control", "scope": "#/properties/owner_name" },
-            { "type": "Control", "scope": "#/properties/owner_phone", "options": { "widget": "phone" } }
+            { "type": "Control", "scope": "#/properties/owner_phones", "options": { "widget": "phones" } }
           ]
         },
         {

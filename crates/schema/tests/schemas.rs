@@ -142,3 +142,26 @@ fn ddl_adds_new_optional_columns_to_existing_tables() {
     assert!(!sql.contains("ADD COLUMN IF NOT EXISTS \"owner_name\""));
     assert!(!sql.contains("ADD COLUMN IF NOT EXISTS \"id\""));
 }
+
+#[test]
+fn ddl_moves_replaced_columns_once() {
+    let registry = Registry::load(&schemas_root()).unwrap();
+    let sql = platlot_schema::sql::ddl(&registry, platlot_schema::sql::Target::Client);
+    // owner_phone (one number) became owner_phones (a list): old values are wrapped and the column dropped.
+    let add = sql.find("ADD COLUMN IF NOT EXISTS \"owner_phones\" jsonb NOT NULL DEFAULT '[]'::jsonb;").unwrap();
+    let mv = sql.find("UPDATE \"parcel\" SET \"owner_phones\" = jsonb_build_array(\"owner_phone\") WHERE \"owner_phone\" IS NOT NULL;").unwrap();
+    assert!(add < mv, "the new column must exist before values move into it");
+    assert!(sql.contains("column_name = 'owner_phone'"));
+    assert!(sql.contains("ALTER TABLE \"parcel\" DROP COLUMN \"owner_phone\";"));
+}
+
+#[test]
+fn a_replaced_column_cannot_still_be_a_property() {
+    let err = load_with(thing(json!({
+        "id": { "type": "string" },
+        "phone": { "type": ["string", "null"] },
+        "phones": { "type": "array", "items": { "type": "string" }, "default": [], "x-replaces": "phone" }
+    })))
+    .unwrap_err();
+    assert!(format!("{err:#}").contains("still a property"), "{err:#}");
+}

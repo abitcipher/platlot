@@ -23,7 +23,7 @@ import {
   uiTypeIs,
 } from "@jsonforms/core";
 import { JsonFormsDispatch, useJsonForms, withJsonFormsControlProps, withJsonFormsLayoutProps } from "@jsonforms/react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -192,6 +192,69 @@ const TextControl = withJsonFormsControlProps((p) => {
         aria-invalid={Boolean(p.errors)}
         onChange={(e) => p.handleChange(p.path, e.target.value === "" ? null : e.target.value)}
       />
+    </Field>
+  );
+});
+
+/**
+ * A list of short strings, one input each (phones: widget "phones"). Empty
+ * inputs are kept on screen while typing but never saved.
+ */
+const StringListControl = withJsonFormsControlProps((p) => {
+  const { t } = useTranslation();
+  const saved = useMemo(() => (Array.isArray(p.data) ? (p.data as string[]) : []), [p.data]);
+  const [items, setItems] = useState<string[]>(() => (saved.length ? saved : [""]));
+  // Follow values set from outside (another record opened, form reset).
+  useEffect(() => {
+    setItems((cur) => (cur.filter(Boolean).join("\n") === saved.join("\n") ? cur : saved.length ? saved : [""]));
+  }, [saved]);
+  if (!p.visible) return null;
+  const o = opts(p);
+  const phones = o.widget === "phones";
+  const items_ = p.schema.items as { pattern?: string } | undefined;
+  const pattern = items_?.pattern ? new RegExp(items_.pattern) : null;
+  const max = typeof p.schema.maxItems === "number" ? p.schema.maxItems : 20;
+  const commit = (next: string[]) => {
+    setItems(next);
+    const clean = next.map((v) => v.trim()).filter(Boolean);
+    p.handleChange(p.path, clean);
+  };
+  return (
+    <Field {...shellProps(p)}>
+      <div className="space-y-2" data-list={propName(p.path)}>
+        {items.map((v, i) => (
+          <div key={i} className="flex gap-2">
+            <Input
+              id={i === 0 ? p.id : `${p.id}-${i}`}
+              type={phones ? "tel" : "text"}
+              inputMode={phones ? "tel" : undefined}
+              autoComplete={phones ? "tel" : undefined}
+              value={v}
+              disabled={!p.enabled}
+              aria-label={i === 0 ? undefined : `${p.label} ${i + 1}`}
+              aria-invalid={Boolean(v.trim() && pattern && !pattern.test(v.trim()))}
+              onChange={(e) => commit(items.map((x, j) => (j === i ? e.target.value : x)))}
+            />
+            {items.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="shrink-0"
+                aria-label={t("action.remove")}
+                onClick={() => commit(items.filter((_, j) => j !== i))}
+              >
+                <X />
+              </Button>
+            )}
+          </div>
+        ))}
+        {items.length < max && (
+          <Button type="button" variant="outline" size="sm" disabled={!p.enabled || !items[items.length - 1]?.trim()} onClick={() => setItems([...items, ""])}>
+            <Plus /> {t(phones ? "action.add_phone" : "action.add_item")}
+          </Button>
+        )}
+      </div>
     </Field>
   );
 });
@@ -683,6 +746,7 @@ export const renderers: JsonFormsRendererRegistryEntry[] = [
   { tester: rankWith(10, widget("decimal")), renderer: NumberControl },
   { tester: rankWith(10, widget("money")), renderer: NumberControl },
   { tester: rankWith(10, widget("phone")), renderer: TextControl },
+  { tester: rankWith(10, widget("phones")), renderer: StringListControl },
   { tester: rankWith(10, widget("ref-select")), renderer: RefSelectControl },
   { tester: rankWith(10, widget("ref-tree-select")), renderer: RefTreeSelectControl },
   { tester: rankWith(10, widget("ref-cascade")), renderer: RefCascadeControl },

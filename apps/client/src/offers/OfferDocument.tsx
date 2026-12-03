@@ -99,7 +99,7 @@ function OfferDocument({ offer, parcels, images, t, lang, date = new Date() }: D
               </Spec>
             )}
             {offer.show_owner && single.owner && <Spec label={t("field.parcel.owner_name")}>{single.owner}</Spec>}
-            {offer.show_phone && single.phone && <Spec label={t("field.parcel.owner_phone")}>{single.phone}</Spec>}
+            {offer.show_phone && single.phone && <Spec label={t("field.parcel.owner_phones")}>{single.phone}</Spec>}
             {offer.show_map_link && single.mapUrl && (
               <Spec label={t("doc.map")}>
                 <a href={single.mapUrl}>{single.mapUrl}</a>
@@ -200,7 +200,7 @@ function OfferDocument({ offer, parcels, images, t, lang, date = new Date() }: D
               )}
               {offer.show_phone && p.phone && (
                 <div>
-                  <b>{t("field.parcel.owner_phone")}:</b> {p.phone}
+                  <b>{t("field.parcel.owner_phones")}:</b> {p.phone}
                 </div>
               )}
               {offer.show_map_link && p.mapUrl && (

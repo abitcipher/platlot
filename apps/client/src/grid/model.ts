@@ -79,6 +79,8 @@ export function cellValue(grid: GridSpec, col: GridColumnSpec, row: StoredRow, r
     return t(`enum.${grid.entity}.${col.id}.${value}`, { defaultValue: value });
   }
   if (col.as === "blob-count") return Array.isArray(value) ? value.length : 0;
+  // Lists of strings (phones) show, sort and filter as one text.
+  if (Array.isArray(value)) return value.filter((v) => typeof v === "string").join(", ");
   return value ?? null;
 }
 
@@ -89,7 +91,12 @@ export function displayRows(grid: GridSpec, rows: StoredRow[], refs: RefIndex, t
     for (const s of grid.search) {
       if (!(s in out)) {
         const [first, ...rest] = s.split(".");
-        out[s] = rest.length ? cellValue(grid, { id: s, path: s.replace(/\.name$/, "") }, row, refs, t, lang) : row[first!];
+        const own = row[first!];
+        out[s] = rest.length
+          ? cellValue(grid, { id: s, path: s.replace(/\.name$/, "") }, row, refs, t, lang)
+          : Array.isArray(own)
+            ? own.join(", ")
+            : own;
       }
     }
     return out;

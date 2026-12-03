@@ -1,5 +1,5 @@
 import { FilterBar, FilterBuilder, type TFilterBarField, Willow as FilterWillow, WillowDark as FilterWillowDark, type IApi as FilterApi, type IFilterSet } from "@svar-ui/react-filter";
-import { CloudOff, Download, FileText, FileUp, Languages, Moon, Plus, Settings2, SlidersHorizontal, Sun, X } from "lucide-react";
+import { CloudOff, Download, FileText, FileUp, Plus, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -9,21 +9,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { StoredRow } from "@/db/repository";
 import { CollectionPanel, restoreCollection } from "@/features/CollectionPanel";
 import { ParcelEditor } from "@/features/ParcelEditor";
-import { ImportReportDialog, useImportPrototype } from "@/features/ImportPrototype";
+import { AppMenu, OfferItems, TransferItems, type MenuActions, type MenuState } from "@/features/AppMenu";
+import { formatOf, ImportReportDialog, useDataTransfer } from "@/features/DataTransfer";
 import { StatsBar } from "@/features/StatsBar";
+import { UiSettings } from "@/features/UiSettings";
 import { exportCsv } from "@/grid/csv";
 import { acceptsDrop, dragPayload, newRowsFrom, readDrop } from "@/grid/dnd";
 import { applyFilters, columnLabel, displayRows, distinctOptions, filterFields, type DisplayRow, type GridColumnSpec, type GridSpec } from "@/grid/model";
@@ -32,7 +26,6 @@ import { RangeFilters } from "@/grid/RangeFilters";
 import { layoutOf, mergeSettings, rangeFilter, sortRows, type GridLayout, type GridSettings } from "@/grid/settings";
 import { TableSettings } from "@/grid/TableSettings";
 import { ViewsMenu } from "@/grid/ViewsMenu";
-import { LANGUAGES } from "@/lib/i18n";
 import { allPhotos, newOffer, parcelsOf, toOfferParcel, type Offer } from "@/offers/model";
 import { offerHtml } from "@/offers/OfferDocument";
 import { OfferEditor } from "@/offers/OfferEditor";
@@ -40,6 +33,7 @@ import { OffersList, useOffers } from "@/offers/OffersList";
 import { loadImages, printHtml } from "@/offers/print";
 import { cn } from "@/lib/utils";
 import { barValues } from "@/settings/filterbar";
+import { usePrefs } from "@/settings/prefs";
 import { usePersistentSetting } from "@/settings/store";
 import gridJson from "@schemas/ui/parcel.grid.json";
 
@@ -75,6 +69,7 @@ export default function App() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [dark, toggleDark] = useDarkMode();
+  const { prefs, setPrefs } = usePrefs();
 
   const [stored, setStored] = useState<StoredRow[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -137,7 +132,8 @@ export default function App() {
   const [draggingOut, setDraggingOut] = useState(false);
   const [dropOver, setDropOver] = useState(false);
   const builder = useRef<FilterApi>(null);
-  const { pickFile, importFile, report, clearReport, busy } = useImportPrototype();
+  const [uiOpen, setUiOpen] = useState(false);
+  const { pickFile, importFile, exportJson, exportSql, report, clearReport, busy } = useDataTransfer(grid);
 
   // Commercial offers (PDF): from a row, the selection, the shortlist or the filtered rows.
   const offerParcels = useMemo(() => new Map(all.map((r) => [r.id, toOfferParcel(r, refs, lang)])), [all, refs, lang]);
@@ -218,7 +214,7 @@ export default function App() {
     if (dropped.kind === "rows" && dropped.rows.every((r) => stored.some((s) => s.id === r.id))) return;
     if (dropped.kind === "files") {
       for (const f of dropped.files) {
-        if (f.name.toLowerCase().endsWith(".json")) await importFile(f);
+        if (formatOf(f.name)) await importFile(f);
         else toast.error(t("drop.unsupported", { name: f.name }));
       }
     } else if (dropped.kind === "rows") {
@@ -248,6 +244,26 @@ export default function App() {
     }
   };
 
+  const menu: MenuActions = {
+    add: () => setEditing({ open: true, row: null }),
+    offerFromFiltered: () => startOffer(rows),
+    offerFromCollection: () => startOffer(all.filter((r) => collection?.ids.includes(r.id))),
+    openOffers: () => setOffersOpen(true),
+    importFile: pickFile,
+    exportData: (f) => (f === "csv" ? exportCsv(grid, rows, t) : f === "json" ? void exportJson() : void exportSql()),
+    tableSettings: () => setSettingsOpen(true),
+    uiSettings: () => setUiOpen(true),
+    toggleDark,
+  };
+  const menuState: MenuState = {
+    filtered: rows.length,
+    collected: collection?.ids.length ?? 0,
+    offers: offers.length,
+    hasRows: stored.length > 0,
+    dark,
+    busy,
+  };
+
   const filtered = Boolean(barFilter?.rules?.length || advanced?.rules?.length || Object.keys(ranges ?? {}).length);
   const FilterTheme = dark ? FilterWillowDark : FilterWillow;
   if (!settings || !collection) return null;
@@ -256,6 +272,7 @@ export default function App() {
     <div className="flex h-full flex-col">
       <header className="bg-header text-header-foreground shadow-sm">
         <div className="mx-auto flex max-w-[1800px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+          <AppMenu a={menu} s={menuState} />
           <div className="mr-auto min-w-0">
             <h1 className="truncate text-lg font-semibold tracking-tight">{t("app.title")}</h1>
             <p className="truncate text-xs text-header-foreground/70">{t("app.subtitle")}</p>
@@ -271,67 +288,41 @@ export default function App() {
             <TooltipContent>{t("sync.local_only")}</TooltipContent>
           </Tooltip>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-header-foreground hover:bg-header-foreground/10 hover:text-header-foreground" aria-label="Language">
-                <Languages />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuRadioGroup value={lang} onValueChange={(v) => void i18n.changeLanguage(v)}>
-                {LANGUAGES.map((l) => (
-                  <DropdownMenuRadioItem key={l.code} value={l.code}>
-                    {l.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-header-foreground hover:bg-header-foreground/10 hover:text-header-foreground"
-            aria-label={t("theme.toggle")}
-            onClick={toggleDark}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </Button>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" data-testid="offers-menu">
-                <FileText /> {t("offer.menu")}
-                {offers.length > 0 && <Badge variant="outline" className="ml-0.5 px-1.5">{offers.length}</Badge>}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem disabled={!rows.length} onSelect={() => startOffer(rows)}>
-                {t("offer.from_filtered", { count: rows.length })}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={!collection.ids.length}
-                onSelect={() => startOffer(all.filter((r) => collection.ids.includes(r.id)))}
-              >
-                {t("offer.from_collection_n", { count: collection.ids.length })}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setOffersOpen(true)}>{t("offer.saved_n", { count: offers.length })}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" disabled={busy}>
-                <FileUp /> {t("action.import")}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={pickFile}>{t("action.import_prototype")}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button variant="secondary" onClick={() => exportCsv(grid, rows, t)} disabled={!rows.length}>
-            <Download /> {t("action.export_csv")}
-          </Button>
+          {prefs.toolbar === "full" && (
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" data-testid="offers-menu">
+                    <FileText /> {t("offer.menu")}
+                    {offers.length > 0 && <Badge variant="outline" className="ml-0.5 px-1.5">{offers.length}</Badge>}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <OfferItems a={menu} s={menuState} />
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" disabled={busy} data-testid="import-menu">
+                    <FileUp /> {t("action.import")}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  <TransferItems kind="import" a={menu} s={menuState} />
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" disabled={busy} data-testid="export-menu">
+                    <Download /> {t("action.export")}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  <TransferItems kind="export" a={menu} s={menuState} />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
           <Button className="bg-warning text-black hover:bg-warning/90" onClick={() => setEditing({ open: true, row: null })}>
             <Plus /> {t("action.add")}
           </Button>
@@ -339,7 +330,7 @@ export default function App() {
       </header>
 
       <main className="mx-auto flex w-full max-w-[1800px] min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
-        <StatsBar rows={rows} />
+        <StatsBar rows={rows} mode={prefs.stats} open={prefs.statsOpen} onOpenChange={(open) => setPrefs({ statsOpen: open })} />
 
         <Card className="gap-3 p-3">
           <div className="flex flex-wrap items-start gap-2">
@@ -352,7 +343,7 @@ export default function App() {
                 />
               </FilterTheme>
               <div className="mt-2">
-                <RangeFilters grid={grid} rows={all} ranges={settings.ranges} onChange={(r) => onLayout((l) => ({ ...l, ranges: r }))} />
+                <RangeFilters grid={grid} rows={all} ranges={settings.ranges} mode={prefs.ranges} onChange={(r) => onLayout((l) => ({ ...l, ranges: r }))} />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -419,9 +410,16 @@ export default function App() {
                 <Button onClick={() => setEditing({ open: true, row: null })}>
                   <Plus /> {t("action.add")}
                 </Button>
-                <Button variant="outline" onClick={pickFile}>
-                  <FileUp /> {t("action.import_prototype")}
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" disabled={busy}>
+                      <FileUp /> {t("action.import")}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-72">
+                    <TransferItems kind="import" a={menu} s={menuState} />
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
               <p className="text-xs text-muted-foreground">{t("drop.empty_hint")}</p>
             </div>
@@ -463,6 +461,7 @@ export default function App() {
         onPrint={(offer) => void printOffer(offer)}
       />
 
+      <UiSettings open={uiOpen} onOpenChange={setUiOpen} />
       <TableSettings open={settingsOpen} onOpenChange={setSettingsOpen} grid={grid} layout={settings} onLayout={onLayout} />
 
       <Dialog open={advancedOpen} onOpenChange={setAdvancedOpen}>

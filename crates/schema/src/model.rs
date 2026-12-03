@@ -10,7 +10,7 @@ use serde_json::Value;
 
 /// Bump when the generated SQL changes for the same schemas (e.g. a new kind
 /// of migration statement), so existing databases apply it.
-pub const DDL_REVISION: u32 = 2;
+pub const DDL_REVISION: u32 = 3;
 
 /// Folders under the schema root that hold `*.schema.json` entity files.
 pub const ENTITY_DIRS: [&str; 2] = ["refs", "entities"];
@@ -120,6 +120,10 @@ pub struct Field {
     pub blob: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default: Option<Value>,
+    /// `x-replaces`: an older column whose values move into this field (wrapped
+    /// in an array when this field is one) and which is then dropped.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -224,6 +228,11 @@ impl Registry {
             }
             for f in &e.fields {
                 ensure!(is_identifier(&f.name), "{name}: bad property name {}", f.name);
+                if let Some(old) = &f.replaces {
+                    ensure!(is_identifier(old), "{name}.{}: bad x-replaces name {old}", f.name);
+                    ensure!(e.field(old).is_none(), "{name}.{}: replaced column {old} is still a property", f.name);
+                    ensure!(f.nullable || f.default.is_some(), "{name}.{}: a replacing field must be nullable or have a default", f.name);
+                }
                 let Some(target) = &f.reference else { continue };
                 let t = self
                     .entity(target)
@@ -360,6 +369,7 @@ fn parse_field(name: &str, prop: &Value, required: bool) -> Result<Field> {
         scale: prop.get("x-scale").and_then(Value::as_u64).map(|s| s as u32),
         blob,
         default,
+        replaces: prop.get("x-replaces").and_then(Value::as_str).map(str::to_owned),
     })
 }
 

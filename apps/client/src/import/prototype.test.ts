@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BlobStore, memoryBytes } from "@/blobs/store";
 import { testDb } from "@/db/__tests__/testdb";
 import { loadRefs } from "@/db/refs";
-import { importPrototypeBackup, type PrototypeRecord } from "./prototype";
+import { importPrototypeBackup, splitPhones, type PrototypeRecord } from "./prototype";
 
 const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
@@ -34,6 +34,15 @@ async function setup() {
   return { ...t, bytes, deps: { repo: t.repo, refs: await loadRefs(t.db), blobs: new BlobStore(t.db, bytes) } };
 }
 
+describe("splitPhones", () => {
+  it("finds every number and keeps the rest of the text", () => {
+    expect(splitPhones("+380686704851 +380759061455")).toEqual({ phones: ["+380686704851", "+380759061455"], rest: "" });
+    expect(splitPhones("067 123 45 67, 050-111-22-33")).toEqual({ phones: ["067 123 45 67", "050-111-22-33"], rest: "" });
+    expect(splitPhones("Вадим +380671234567, після 18:00")).toEqual({ phones: ["+380671234567"], rest: "Вадим після 18:00" });
+    expect(splitPhones("")).toEqual({ phones: [], rest: "" });
+  });
+});
+
 describe("importPrototypeBackup", () => {
   it("maps names to references, keeps prices, photos and dates", async () => {
     const { deps, repo, bytes } = await setup();
@@ -47,7 +56,7 @@ describe("importPrototypeBackup", () => {
       purpose_change_planned: true,
       ownership_form_id: "private",
       land_category_id: "agricultural",
-      owner_phone: "+380504629382",
+      owner_phones: ["+380504629382"],
       price_total: 256139,
       created_at: "2026-11-30T00:00:00.000Z",
     });
@@ -79,22 +88,25 @@ describe("importPrototypeBackup", () => {
     expect(report).toMatchObject({ imported: 2, skipped: [] });
   });
 
-  it("skips duplicates and unknown references with a reason, moves free-text contacts to the comment", async () => {
+  it("fills empty fields of parcels already here, skips unknown references, moves free-text contacts to the comment", async () => {
     const { deps, repo } = await setup();
     const report = await importPrototypeBackup(
       [
         { ...base, contacts: "Вадим, дзвонити після 18:00" },
+        base,
         base,
         { ...base, cadastre: "3221289000:04:006:0008", raion: "Невідомий район" },
       ],
       deps,
     );
     expect(report.imported).toBe(1);
-    expect(report.skipped.map((s) => s.index)).toEqual([1, 2]);
+    // The second copy brings the phone the first one lacked; the third brings nothing new.
+    expect(report.updated).toBe(1);
+    expect(report.skipped.map((s) => s.index)).toEqual([2, 3]);
     expect(report.skipped[0]!.reason).toMatch(/cadastre_number: вже існує/);
     expect(report.skipped[1]!.reason).toMatch(/район/);
     const [row] = await repo.list("parcel");
-    expect(row!.owner_phone).toBeNull();
+    expect(row!.owner_phones).toEqual(["+380504629382"]);
     expect(row!.internal_comment).toBe("Контакти: Вадим, дзвонити після 18:00");
   });
 });

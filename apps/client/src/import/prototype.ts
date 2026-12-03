@@ -31,6 +31,14 @@ export interface PrototypeRecord {
   photos?: { id?: string; dataUrl?: string; caption?: string }[];
 }
 
+/** A record to import: the prototype's fields plus what other formats (CSV) can carry. */
+export interface ImportRecord extends PrototypeRecord {
+  /** Phone numbers; without them, numbers are taken from `contacts`. */
+  phones?: string[];
+  purposeChangeNote?: string;
+  currency?: string;
+}
+
 export interface ImportIssue {
   index: number;
   cadastre: string;
@@ -39,6 +47,8 @@ export interface ImportIssue {
 
 export interface ImportReport {
   imported: number;
+  /** Already there: empty fields were filled in from the file (nothing is overwritten). */
+  updated?: number;
   skipped: ImportIssue[];
   /** Imported, but with something the user should check. */
   warnings: ImportIssue[];
@@ -48,19 +58,21 @@ const SETTLEMENT_PREFIX = /^(м\.|с-ще|смт|с\.)\s+/u;
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
 const DISAMBIGUATION = /\s*\([^)]*\)$/u;
 
-const uk = (r: RefRow | undefined) => r?.name?.uk ?? "";
+/** A reference row's name in every language (files may come from an English export). */
+const names = (r: RefRow | undefined): string[] => Object.values(r?.name ?? {}).filter((v): v is string => typeof v === "string");
+const named = (r: RefRow | undefined, name: string) => names(r).includes(name);
 
 function findChild(refs: RefIndex, parentId: string | null, name: string, strip: RegExp | null) {
   const wanted = strip ? name.replace(strip, "") : name;
-  return refs.get("admin_unit")?.children.get(parentId)?.find((r) => uk(r) === wanted);
+  return refs.get("admin_unit")?.children.get(parentId)?.find((r) => named(r, wanted) || named(r, name));
 }
 
 /** Maps the prototype's raion → hromada → settlement names to an admin unit. */
 export function matchAdminUnit(refs: RefIndex, rec: PrototypeRecord) {
   const top = refs.get("admin_unit")?.rows.find((r) => r.level === "oblast");
   const raion =
-    rec.raion === "м. Київ"
-      ? refs.get("admin_unit")?.rows.find((r) => r.level === "city" && uk(r) === "Київ")
+    rec.raion === "м. Київ" || rec.raion === "Київ" || rec.raion === "Kyiv"
+      ? refs.get("admin_unit")?.rows.find((r) => r.level === "city" && named(r, "Київ"))
       : findChild(refs, top ? top.id : null, rec.raion ?? "", null);
   if (!raion) return { error: `район «${rec.raion ?? ""}» не знайдено` };
   const hromada = findChild(refs, raion.id, rec.hromada ?? "", DISAMBIGUATION);
@@ -73,8 +85,24 @@ export function matchAdminUnit(refs: RefIndex, rec: PrototypeRecord) {
     : { adminUnitId: hromada.id, custom: settlementName };
 }
 
-function byUkName(refs: RefIndex, entity: string, name: string | undefined) {
-  return refs.get(entity)?.rows.find((r) => uk(r) === name)?.id;
+/**
+ * Phone numbers in a free-text contacts field ("+380… +380…", "067…, 050…").
+ * `rest` is whatever is not a number (a name, a note), "" when only numbers.
+ */
+export function splitPhones(contacts: string): { phones: string[]; rest: string } {
+  const phones: string[] = [];
+  const rest = contacts.replace(/\+?\d[\d ()-]{5,18}\d/g, (m) => {
+    const v = m.trim();
+    if (!PHONE.test(v) || phones.length >= 10) return m;
+    if (!phones.includes(v)) phones.push(v);
+    return " ";
+  });
+  return { phones, rest: rest.replace(/[\s,;/]+/g, " ").trim() };
+}
+
+function byName(refs: RefIndex, entity: string, name: string | undefined) {
+  if (!name) return undefined;
+  return refs.get(entity)?.rows.find((r) => r.id === name || named(r, name))?.id;
 }
 
 /** "01.01 — Для ведення ..." → "01.01" */
@@ -91,9 +119,21 @@ export async function importPrototypeBackup(
   deps: { repo: Repository; refs: RefIndex; blobs: BlobStore },
 ): Promise<ImportReport> {
   if (!Array.isArray(records)) throw new Error("Очікувався масив записів (резервна копія прототипу).");
-  const report: ImportReport = { imported: 0, skipped: [], warnings: [] };
+  return importRecords(records as PrototypeRecord[], deps);
+}
 
-  for (const [index, rec] of (records as PrototypeRecord[]).entries()) {
+const CURRENCIES = new Set(["USD", "EUR", "UAH"]);
+const isEmpty = (v: unknown) => v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
+
+/** Saves records as parcels; names are matched to reference data, problems are reported per record. */
+export async function importRecords(
+  records: ImportRecord[],
+  deps: { repo: Repository; refs: RefIndex; blobs: BlobStore },
+): Promise<ImportReport> {
+  const report: ImportReport = { imported: 0, skipped: [], warnings: [] };
+  const byCadastre = new Map((await deps.repo.list("parcel")).map((r) => [String(r.cadastre_number), r]));
+
+  for (const [index, rec] of records.entries()) {
     const cadastre = rec.cadastre ?? "";
     const skip = (reason: string) => report.skipped.push({ index, cadastre, reason });
 
@@ -102,8 +142,8 @@ export async function importPrototypeBackup(
       skip(unit.error!);
       continue;
     }
-    const ownership = byUkName(deps.refs, "ownership_form", rec.ownership);
-    const category = byUkName(deps.refs, "land_category", rec.category);
+    const ownership = byName(deps.refs, "ownership_form", rec.ownership);
+    const category = byName(deps.refs, "land_category", rec.category);
     const purpose = purposeCode(rec.purposeCode);
     if (!ownership || !category || !purpose) {
       skip(`не знайдено: ${[!ownership && "форма власності", !category && "категорія", !purpose && "вид призначення"].filter(Boolean).join(", ")}`);
@@ -117,13 +157,14 @@ export async function importPrototypeBackup(
       photos.push({ sha256: ref.sha256, mime: ref.mime, caption: p.caption || null });
     }
 
-    // Free-text contacts that are not a phone number go into the comment.
+    // Numbers go into the phone list; contacts with anything else are also kept in the comment.
     const contacts = (rec.contacts ?? "").trim();
-    const phone = PHONE.test(contacts) ? contacts : null;
-    const comment = [rec.comment, !phone && contacts ? `Контакти: ${contacts}` : ""].filter(Boolean).join("\n");
+    const split = splitPhones(contacts);
+    const phones = rec.phones ?? split.phones;
+    const rest = rec.phones ? contacts : split.rest;
+    const comment = [rec.comment, rest ? `Контакти: ${contacts}` : ""].filter(Boolean).join("\n");
 
-    try {
-      await deps.repo.save("parcel", {
+    const values: Record<string, unknown> = {
         admin_unit_id: unit.adminUnitId,
         settlement_custom: unit.custom,
         cadastre_number: cadastre,
@@ -132,10 +173,11 @@ export async function importPrototypeBackup(
         land_category_id: category,
         purpose_id: purpose,
         purpose_change_planned: Boolean(rec.purposeChangeFlag),
+        purpose_change_note: rec.purposeChangeNote?.trim() || null,
         target_purpose_id: rec.purposeChangeFlag ? purposeCode(rec.targetPurposeCode) : null,
         owner_name: rec.owner,
-        owner_phone: phone,
-        currency: "USD",
+        owner_phones: phones,
+        currency: rec.currency && CURRENCIES.has(rec.currency) ? rec.currency : "USD",
         price_per_sotka: rec.priceSotka || null,
         price_total: rec.totalPrice || null,
         map_url: rec.link,
@@ -143,7 +185,33 @@ export async function importPrototypeBackup(
         internal_comment: comment || null,
         photos,
         created_at: rec.createdAt ? new Date(rec.createdAt).toISOString() : undefined,
-      });
+    };
+
+    // A parcel that is already here only gets its empty fields filled in.
+    const existing = byCadastre.get(cadastre);
+    if (existing) {
+      const patch = Object.fromEntries(
+        Object.entries(values).filter(([k, v]) => k !== "created_at" && isEmpty(existing[k]) && !isEmpty(v)),
+      );
+      if (!Object.keys(patch).length) {
+        skip("cadastre_number: вже існує");
+        continue;
+      }
+      try {
+        const { row } = await deps.repo.save("parcel", { ...existing, ...patch });
+        byCadastre.set(cadastre, row);
+        report.updated = (report.updated ?? 0) + 1;
+        report.warnings.push({ index, cadastre, reason: `вже існує; доповнено: ${Object.keys(patch).join(", ")}` });
+      } catch (e) {
+        if (!(e instanceof ValidationError)) throw e;
+        skip(e.violations.map((v) => `${v.field}: ${v.message}`).join("; "));
+      }
+      continue;
+    }
+
+    try {
+      const { row } = await deps.repo.save("parcel", values);
+      byCadastre.set(cadastre, row);
       report.imported++;
       if (unit.custom) {
         report.warnings.push({ index, cadastre, reason: `населений пункт «${unit.custom}» додано вручну` });

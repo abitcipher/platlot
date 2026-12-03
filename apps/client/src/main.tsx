@@ -9,6 +9,7 @@ import { Toaster } from "./components/ui/sonner";
 import { TooltipProvider } from "./components/ui/tooltip";
 import "./index.css";
 import "./lib/i18n";
+import { PrefsProvider } from "./settings/prefs";
 
 if (localStorage.getItem("platlot.theme") === "dark") document.documentElement.classList.add("dark");
 
@@ -36,7 +37,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <TooltipProvider>
       <AppProvider fallback={(error) => <Splash error={error} />}>
-        <App />
+        <PrefsProvider>
+          <App />
+        </PrefsProvider>
       </AppProvider>
       <Toaster richColors position="top-center" />
     </TooltipProvider>

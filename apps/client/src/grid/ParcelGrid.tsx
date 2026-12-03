@@ -336,9 +336,9 @@ function cellFor(col: GridColumnSpec, lang: string, t: ReturnType<typeof useTran
       );
       if (!note) return badge;
       return (
-        <span className="flex min-w-0 items-center gap-1.5" title={note}>
+        <span className="flex min-w-0 items-center gap-1.5" title={note} data-note>
           {badge}
-          <span className="truncate text-xs text-muted-foreground">{note}</span>
+          <span className="line-clamp-2 text-xs leading-tight whitespace-normal text-muted-foreground">{note}</span>
         </span>
       );
     };
@@ -355,12 +355,21 @@ function cellFor(col: GridColumnSpec, lang: string, t: ReturnType<typeof useTran
   }
   if (col.as === "phone") {
     return ({ row }: ICellProps) => {
-      const v = row[col.id];
-      return typeof v === "string" && v ? (
-        <a href={`tel:${v.replace(/[^\d+]/g, "")}`} className="tabular-nums hover:underline">
-          {v}
-        </a>
-      ) : null;
+      const raw = row._row[col.id];
+      const phones = (Array.isArray(raw) ? raw : [raw]).filter((v): v is string => typeof v === "string" && v !== "");
+      if (!phones.length) return null;
+      return (
+        <span className="block truncate tabular-nums" title={phones.join("\n")}>
+          {phones.map((v, i) => (
+            <span key={v}>
+              {i > 0 && ", "}
+              <a href={`tel:${v.replace(/[^\d+]/g, "")}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                {v}
+              </a>
+            </span>
+          ))}
+        </span>
+      );
     };
   }
   if (col.as === "blob-count") {

@@ -80,7 +80,7 @@ export function toOfferParcel(r: DisplayRow, refs: RefIndex, lang: string): Offe
     targetPurpose: target ? `${target} — ${refLabel(refs, "land_purpose", target, lang)}` : null,
     purposeChangeNote: str(row.purpose_change_note).trim(),
     owner: str(row.owner_name),
-    phone: str(row.owner_phone),
+    phone: Array.isArray(row.owner_phones) ? (row.owner_phones as string[]).join(", ") : "",
     currency: str(row.currency) || "USD",
     pricePerSotka: num(row.price_per_sotka),
     priceTotal: num(row.price_total),

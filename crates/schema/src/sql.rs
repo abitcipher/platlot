@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use serde_json::Value;
 
-use crate::model::{Conflict, Entity, Field, IndexKind, Registry};
+use crate::model::{Conflict, Entity, Field, IndexKind, JsonType, Registry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Target {
@@ -100,7 +100,30 @@ fn create_table(out: &mut String, entity: &Entity) {
     for field in entity.fields.iter().filter(|f| f.name != "id" && (f.nullable || f.default.is_some())) {
         writeln!(out, "ALTER TABLE {} ADD COLUMN IF NOT EXISTS {};", quote_ident(&spec.table), column(entity, field)).unwrap();
     }
+    for field in entity.fields.iter().filter(|f| f.replaces.is_some()) {
+        move_column(out, entity, field);
+    }
     out.push('\n');
+}
+
+/// Moves the values of a column the schema no longer has (`x-replaces`) into
+/// `field` and drops it. Runs once: afterwards the old column does not exist.
+fn move_column(out: &mut String, entity: &Entity, field: &Field) {
+    let old = field.replaces.as_deref().expect("only called for replacing fields");
+    let table = quote_ident(&entity.spec.table);
+    let (to, from) = (quote_ident(&field.name), quote_ident(old));
+    let value = if field.json_type == JsonType::Array {
+        format!("jsonb_build_array({from})")
+    } else {
+        format!("{from}::{}", field.sql_type)
+    };
+    writeln!(
+        out,
+        "DO $$ BEGIN\n  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = {} AND column_name = {}) THEN\n    UPDATE {table} SET {to} = {value} WHERE {from} IS NOT NULL;\n    ALTER TABLE {table} DROP COLUMN {from};\n  END IF;\nEND $$;",
+        quote_literal(&entity.spec.table),
+        quote_literal(old),
+    )
+    .unwrap();
 }
 
 fn column(entity: &Entity, field: &Field) -> String {

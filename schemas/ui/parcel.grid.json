@@ -13,7 +13,8 @@
     "settlement_custom",
     "description",
     "admin_unit_id.name",
-    "purpose_change_note"
+    "purpose_change_note",
+    "owner_phones"
   ],
   "columns": [
     {
@@ -99,7 +100,7 @@
       "sort": true
     },
     {
-      "id": "owner_phone",
+      "id": "owner_phones",
       "width": 150,
       "as": "phone"
     },
@@ -168,7 +169,7 @@
       "i18n": "group.owner",
       "columns": [
         "owner_name",
-        "owner_phone"
+        "owner_phones"
       ],
       "collapsible": true
     },

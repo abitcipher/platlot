@@ -11,7 +11,8 @@ export function toCsv(grid: GridSpec, rows: DisplayRow[], t: TFunction): string 
   };
   const lines = [cols.map((c) => esc(columnLabel(t, grid, c))).join(";")];
   const value = (r: DisplayRow, c: GridSpec["columns"][number]) => {
-    const v = c.as === "link" || c.as === "phone" ? r._row[c.id] : r[c.id];
+    const raw = c.as === "link" || c.as === "phone" ? r._row[c.id] : r[c.id];
+    const v = Array.isArray(raw) ? raw.join(", ") : raw;
     const note = c.note ? String(r._row[c.note] ?? "").trim() : "";
     return note ? `${String(v ?? "")} — ${note}` : v;
   };

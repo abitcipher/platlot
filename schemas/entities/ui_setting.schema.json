@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "platlot:entities/ui_setting",
   "title": "UI setting",
-  "description": "Per-user interface settings (table layout, filters, saved views, parcel group). Device-only for now; becomes per-user synced once the server has user accounts.",
+  "description": "Per-user interface settings (table layout, filters, saved views, parcel group, interface preferences). Device-only for now; becomes per-user synced once the server has user accounts.",
   "type": "object",
   "x-entity": {
     "name": "ui_setting",
@@ -24,7 +24,7 @@
     "id": {
       "type": "string",
       "pattern": "^[a-z]+:[a-z_]+$",
-      "description": "<kind>:<entity>, e.g. grid:parcel or basket:parcel"
+      "description": "<kind>:<entity>, e.g. grid:parcel, basket:parcel or app:ui"
     },
     "value": {
       "type": "object",
@@ -206,6 +206,53 @@
     "gridLayout": {
       "$ref": "#/$defs/layoutProps",
       "unevaluatedProperties": false
+    },
+    "uiPrefs": {
+      "type": "object",
+      "description": "Interface preferences (app:ui). Every key is optional; missing ones take the default.",
+      "additionalProperties": false,
+      "properties": {
+        "stats": {
+          "enum": [
+            "fixed",
+            "collapsible",
+            "hidden"
+          ],
+          "description": "Summary panel: always open, can be folded, or not shown"
+        },
+        "statsOpen": {
+          "type": "boolean",
+          "description": "Whether a collapsible summary panel is open"
+        },
+        "editor": {
+          "enum": [
+            "sheet",
+            "dialog"
+          ],
+          "description": "Editors (parcel, offer) open as a side panel or a centred window"
+        },
+        "actions": {
+          "enum": [
+            "footer",
+            "header"
+          ],
+          "description": "Where an editor's Save / Cancel buttons are"
+        },
+        "ranges": {
+          "enum": [
+            "fields",
+            "sliders"
+          ],
+          "description": "Range filters as from–to fields or as sliders"
+        },
+        "toolbar": {
+          "enum": [
+            "full",
+            "menu"
+          ],
+          "description": "Top bar: buttons and the menu, or the menu only"
+        }
+      }
     }
   }
 }
