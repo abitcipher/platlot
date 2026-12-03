@@ -9,7 +9,7 @@
     { "id": "settlement", "path": "admin_unit_id", "fallback": "settlement_custom", "i18n": "column.settlement", "width": 160, "sort": true },
     { "id": "cadastre_number", "width": 200, "sort": true, "copy": true, "mono": true },
     { "id": "area_ha", "width": 100, "sort": true, "align": "right", "filter": "range", "total": "sum" },
-    { "id": "ownership_form_id", "width": 140, "sort": true, "filter": "ref", "as": "badge" },
+    { "id": "ownership_form_id", "width": 170, "sort": true, "filter": "ref", "as": "badge" },
     { "id": "land_category_id", "width": 200, "sort": true, "filter": "ref", "hidden": true },
     { "id": "purpose_id", "width": 260, "sort": true, "filter": "ref", "show": "code+name" },
     { "id": "purpose_change_planned", "width": 120, "filter": "boolean", "as": "badge" },

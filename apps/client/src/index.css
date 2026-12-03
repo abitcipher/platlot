@@ -1,0 +1,141 @@
+@import "tailwindcss";
+@import "@svar-ui/react-grid/all.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Brand: deep green of the prototype, neutral greys, amber for warnings. */
+:root {
+  --radius: 0.6rem;
+  --background: oklch(0.985 0.003 150);
+  --foreground: oklch(0.21 0.02 160);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 160);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 160);
+  --primary: oklch(0.42 0.09 155);
+  --primary-foreground: oklch(0.98 0.01 150);
+  --secondary: oklch(0.955 0.012 150);
+  --secondary-foreground: oklch(0.3 0.04 155);
+  --muted: oklch(0.96 0.006 150);
+  --muted-foreground: oklch(0.52 0.02 160);
+  --accent: oklch(0.94 0.03 150);
+  --accent-foreground: oklch(0.3 0.06 155);
+  --destructive: oklch(0.58 0.22 27);
+  --warning: oklch(0.8 0.15 80);
+  --border: oklch(0.91 0.008 150);
+  --input: oklch(0.89 0.01 150);
+  --ring: oklch(0.55 0.1 155);
+  --header: oklch(0.34 0.07 158);
+  --header-foreground: oklch(0.97 0.01 150);
+}
+
+.dark {
+  --background: oklch(0.17 0.01 160);
+  --foreground: oklch(0.95 0.008 150);
+  --card: oklch(0.21 0.012 160);
+  --card-foreground: oklch(0.95 0.008 150);
+  --popover: oklch(0.21 0.012 160);
+  --popover-foreground: oklch(0.95 0.008 150);
+  --primary: oklch(0.7 0.13 155);
+  --primary-foreground: oklch(0.18 0.03 160);
+  --secondary: oklch(0.27 0.015 160);
+  --secondary-foreground: oklch(0.95 0.008 150);
+  --muted: oklch(0.26 0.012 160);
+  --muted-foreground: oklch(0.7 0.015 155);
+  --accent: oklch(0.3 0.03 155);
+  --accent-foreground: oklch(0.95 0.008 150);
+  --destructive: oklch(0.65 0.2 25);
+  --warning: oklch(0.78 0.14 80);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.6 0.1 155);
+  --header: oklch(0.24 0.04 158);
+  --header-foreground: oklch(0.96 0.01 150);
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-header: var(--header);
+  --color-header-foreground: var(--header-foreground);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "tnum" 1;
+  }
+}
+
+/* SVAR grid: follow the app's tokens. */
+.wx-willow-theme,
+.wx-willow-dark-theme {
+  --wx-font-family: var(--font-sans);
+  --wx-font-size: 13px;
+  --wx-color-primary: var(--primary);
+  --wx-background: var(--card);
+  --wx-color-font: var(--foreground);
+  --wx-color-secondary-font: var(--muted-foreground);
+  --wx-border: 1px solid var(--border);
+  --wx-table-border: 1px solid var(--border);
+  --wx-table-fixed-column-border: 2px solid var(--border);
+  --wx-table-select-border: inset 3px 0 var(--primary);
+  --wx-table-header-background: var(--muted);
+  --wx-table-select-background: var(--accent);
+  --wx-table-select-color: var(--accent-foreground);
+  height: 100%;
+}
+
+/* SVAR FilterBar: full width, wrapping; placeholders already name the fields. */
+.wx-filter-bar.wx-filter-bar {
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+}
+.wx-filter-bar.wx-filter-bar > .wx-label {
+  display: none;
+}
+.wx-filter-bar.wx-filter-bar > .wx-text {
+  flex: 1 1 280px;
+  min-width: 220px;
+}
+.wx-filter-bar.wx-filter-bar > .wx-select {
+  flex: 0 1 200px;
+  min-width: 150px;
+}
+.wx-filter-bar .wx-input {
+  width: 100%;
+}

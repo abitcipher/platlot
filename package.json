@@ -1,0 +1,9 @@
+{
+  "name": "platlot",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter client dev",
+    "build": "pnpm --filter client build",
+    "test": "pnpm --filter client test"
+  }
+}
