@@ -1,0 +1,39 @@
+{
+  "$comment": "JSON Forms UI schema for the offer editor. Parcels and the choice of parcel photos are edited next to the form (OfferEditor), not here.",
+  "type": "VerticalLayout",
+  "elements": [
+    { "type": "Control", "scope": "#/properties/title" },
+    { "type": "Control", "scope": "#/properties/contacts" },
+    {
+      "type": "HorizontalLayout",
+      "elements": [
+        { "type": "Control", "scope": "#/properties/price_override", "options": { "widget": "money" } },
+        { "type": "Control", "scope": "#/properties/currency" }
+      ]
+    },
+    { "type": "Control", "scope": "#/properties/description", "options": { "multi": true } },
+    {
+      "type": "Group",
+      "i18n": "section.offer.show",
+      "elements": [
+        {
+          "type": "HorizontalLayout",
+          "elements": [
+            { "type": "Control", "scope": "#/properties/show_cadastre" },
+            { "type": "Control", "scope": "#/properties/show_map_link" },
+            { "type": "Control", "scope": "#/properties/show_parcel_list", "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/parcel_ids", "schema": { "minItems": 2 } } } }
+          ]
+        },
+        {
+          "type": "HorizontalLayout",
+          "elements": [
+            { "type": "Control", "scope": "#/properties/show_owner" },
+            { "type": "Control", "scope": "#/properties/show_phone" },
+            { "type": "Control", "scope": "#/properties/show_comment" }
+          ]
+        }
+      ]
+    },
+    { "type": "Control", "scope": "#/properties/photos", "options": { "widget": "blob-gallery" } }
+  ]
+}

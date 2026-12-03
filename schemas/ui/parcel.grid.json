@@ -12,7 +12,8 @@
     "cadastre_number",
     "settlement_custom",
     "description",
-    "admin_unit_id.name"
+    "admin_unit_id.name",
+    "purpose_change_note"
   ],
   "columns": [
     {
@@ -69,6 +70,16 @@
       "hidden": true
     },
     {
+      "id": "purpose_section",
+      "path": "purpose_id.parent_id",
+      "i18n": "column.purpose_section",
+      "width": 240,
+      "sort": true,
+      "filter": "ref",
+      "show": "code+name",
+      "hidden": true
+    },
+    {
       "id": "purpose_id",
       "width": 260,
       "sort": true,
@@ -77,9 +88,10 @@
     },
     {
       "id": "purpose_change_planned",
-      "width": 120,
+      "width": 200,
       "filter": "boolean",
-      "as": "badge"
+      "as": "badge",
+      "note": "purpose_change_note"
     },
     {
       "id": "owner_name",
@@ -122,7 +134,7 @@
   ],
   "rowActions": [
     "edit",
-    "pdf",
+    "offer",
     "delete"
   ],
   "selection": "multi",
@@ -145,6 +157,7 @@
       "columns": [
         "ownership_form_id",
         "land_category_id",
+        "purpose_section",
         "purpose_id",
         "purpose_change_planned"
       ],

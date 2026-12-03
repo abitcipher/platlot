@@ -15,17 +15,40 @@ describe("grid settings", () => {
     expect(isValidSettings(s)).toBe(true);
   });
 
-  it("merging keeps the user's order and choices, drops removed columns, appends new ones", () => {
+  it("merging keeps the user's order and choices, drops removed columns, inserts new ones by their schema neighbour", () => {
     const saved = {
       ...defaultSettings(grid),
       columns: [{ id: "price_total", width: 222 }, { id: "gone_column" }, { id: "raion", hidden: true }],
       collapsed: ["price", "no_such_group"],
     };
     const merged = mergeSettings(grid, saved);
-    expect(merged.columns.slice(0, 2)).toEqual([{ id: "price_total", width: 222 }, { id: "raion", hidden: true }]);
-    expect(merged.columns.map((c) => c.id)).not.toContain("gone_column");
+    const ids = merged.columns.map((c) => c.id);
+    expect(merged.columns.find((c) => c.id === "price_total")).toEqual({ id: "price_total", width: 222 });
+    expect(merged.columns.find((c) => c.id === "raion")).toEqual({ id: "raion", hidden: true });
+    expect(ids.indexOf("price_total")).toBeLessThan(ids.indexOf("raion"));
+    expect(ids).not.toContain("gone_column");
     expect(merged.columns).toHaveLength(grid.columns.length);
     expect(merged.collapsed).toEqual(["price"]);
+  });
+
+  it("puts a column added to the schema next to its neighbour, not at the end", () => {
+    const old = defaultSettings(grid).columns.filter((c) => c.id !== "purpose_section");
+    const ids = mergeSettings(grid, { ...defaultSettings(grid), columns: old }).columns.map((c) => c.id);
+    expect(ids.indexOf("purpose_section")).toBe(ids.indexOf("land_category_id") + 1);
+  });
+
+  it("keeps only range filters of range columns, and turns them into rules", async () => {
+    const { rangeFilter } = await import("./settings");
+    const merged = mergeSettings(grid, {
+      ...defaultSettings(grid),
+      ranges: { area_ha: { min: 1, max: null }, owner_name: { min: 1 }, price_total: { min: null, max: null } },
+    });
+    expect(merged.ranges).toEqual({ area_ha: { min: 1, max: null } });
+    expect(rangeFilter({ area_ha: { min: 1, max: 5 } })?.rules).toEqual([
+      { field: "area_ha", filter: "greaterOrEqual", type: "number", value: 1 },
+      { field: "area_ha", filter: "lessOrEqual", type: "number", value: 5 },
+    ]);
+    expect(rangeFilter({})).toBeNull();
   });
 
   it("falls back to defaults when the saved value is not valid", () => {

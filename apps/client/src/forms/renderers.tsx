@@ -107,6 +107,20 @@ const VerticalLayout = withJsonFormsLayoutProps((props) => {
   );
 });
 
+/** A titled block of controls; the title is the i18n key in `i18n` (or a plain `label`). */
+const GroupLayout = withJsonFormsLayoutProps((props) => {
+  const ctx = useJsonForms();
+  if (!props.visible) return null;
+  const el = props.uischema as UISchemaElement & { elements: UISchemaElement[]; i18n?: string; label?: string };
+  const title = el.i18n ? (ctx.i18n?.translate?.(el.i18n, el.i18n) ?? el.i18n) : el.label;
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-lg border p-3">
+      {title && <legend className="px-1 text-sm font-medium">{title}</legend>}
+      <LayoutChildren elements={el.elements} props={props} />
+    </fieldset>
+  );
+});
+
 const HorizontalLayout = withJsonFormsLayoutProps((props) => {
   if (!props.visible) return null;
   const el = props.uischema as UISchemaElement & { elements: UISchemaElement[] };
@@ -285,18 +299,21 @@ export function parseDecimal(text: string): number | null {
 const BooleanControl = withJsonFormsControlProps((p) => {
   if (!p.visible) return null;
   return (
-    <label
-      htmlFor={p.id}
-      className="flex w-fit cursor-pointer items-center gap-2.5 rounded-md border bg-card px-3 py-2 text-sm hover:bg-accent/50"
-    >
-      <Checkbox
-        id={p.id}
-        checked={Boolean(p.data)}
-        disabled={!p.enabled}
-        onCheckedChange={(v) => p.handleChange(p.path, v === true)}
-      />
-      {p.label}
-    </label>
+    <div className="flex flex-col gap-1">
+      <label
+        htmlFor={p.id}
+        className="flex w-fit cursor-pointer items-center gap-2.5 rounded-md border bg-card px-3 py-2 text-sm hover:bg-accent/50"
+      >
+        <Checkbox
+          id={p.id}
+          checked={Boolean(p.data)}
+          disabled={!p.enabled}
+          onCheckedChange={(v) => p.handleChange(p.path, v === true)}
+        />
+        {p.label}
+      </label>
+      {p.description && !p.data && <p className="text-xs text-muted-foreground">{p.description}</p>}
+    </div>
   );
 });
 
@@ -553,7 +570,7 @@ interface Photo {
   caption?: string | null;
 }
 
-function Thumb({ sha256, alt }: { sha256: string; alt: string }) {
+export function Thumb({ sha256, alt }: { sha256: string; alt: string }) {
   const { blobs } = useApp();
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -653,7 +670,7 @@ const widget = (name: string) => and(isControl, optionIs("widget", name));
 
 export const renderers: JsonFormsRendererRegistryEntry[] = [
   { tester: rankWith(1, uiTypeIs("VerticalLayout")), renderer: VerticalLayout },
-  { tester: rankWith(1, uiTypeIs("Group")), renderer: VerticalLayout },
+  { tester: rankWith(1, uiTypeIs("Group")), renderer: GroupLayout },
   { tester: rankWith(1, uiTypeIs("HorizontalLayout")), renderer: HorizontalLayout },
   { tester: rankWith(2, isCategorization), renderer: Categorization },
   { tester: rankWith(1, isControl), renderer: TextControl },

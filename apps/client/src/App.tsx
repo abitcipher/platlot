@@ -1,5 +1,5 @@
 import { FilterBar, FilterBuilder, type TFilterBarField, Willow as FilterWillow, WillowDark as FilterWillowDark, type IApi as FilterApi, type IFilterSet } from "@svar-ui/react-filter";
-import { CloudOff, Download, FileUp, Languages, Moon, Plus, Settings2, SlidersHorizontal, Sun, X } from "lucide-react";
+import { CloudOff, Download, FileText, FileUp, Languages, Moon, Plus, Settings2, SlidersHorizontal, Sun, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -27,10 +28,16 @@ import { exportCsv } from "@/grid/csv";
 import { acceptsDrop, dragPayload, newRowsFrom, readDrop } from "@/grid/dnd";
 import { applyFilters, columnLabel, displayRows, distinctOptions, filterFields, type DisplayRow, type GridColumnSpec, type GridSpec } from "@/grid/model";
 import { ParcelGrid, type RowMenuAction } from "@/grid/ParcelGrid";
-import { layoutOf, mergeSettings, sortRows, type GridLayout, type GridSettings } from "@/grid/settings";
+import { RangeFilters } from "@/grid/RangeFilters";
+import { layoutOf, mergeSettings, rangeFilter, sortRows, type GridLayout, type GridSettings } from "@/grid/settings";
 import { TableSettings } from "@/grid/TableSettings";
 import { ViewsMenu } from "@/grid/ViewsMenu";
 import { LANGUAGES } from "@/lib/i18n";
+import { allPhotos, newOffer, parcelsOf, toOfferParcel, type Offer } from "@/offers/model";
+import { offerHtml } from "@/offers/OfferDocument";
+import { OfferEditor } from "@/offers/OfferEditor";
+import { OffersList, useOffers } from "@/offers/OffersList";
+import { loadImages, printHtml } from "@/offers/print";
 import { cn } from "@/lib/utils";
 import { barValues } from "@/settings/filterbar";
 import { usePersistentSetting } from "@/settings/store";
@@ -64,7 +71,7 @@ async function copyRows(rows: DisplayRow[], label: (id: string) => string) {
 }
 
 export default function App() {
-  const { db, repo, refs, revision, pending, notifyChanged } = useApp();
+  const { db, repo, refs, blobs, revision, pending, notifyChanged } = useApp();
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [dark, toggleDark] = useDarkMode();
@@ -96,11 +103,12 @@ export default function App() {
 
   const barFilter = settings?.filterBar ?? null;
   const advanced = settings?.advancedFilter ?? null;
+  const ranges = settings?.ranges;
   const rows = useMemo(() => {
     const collected = collection?.only ? new Set(collection.ids) : null;
     const base = collected ? all.filter((r) => collected.has(r.id)) : all;
-    return sortRows(applyFilters(base, fields, [barFilter, advanced]), settings?.sort ?? [], lang);
-  }, [all, fields, barFilter, advanced, collection, settings?.sort, lang]);
+    return sortRows(applyFilters(base, fields, [barFilter, advanced, rangeFilter(ranges ?? {})]), settings?.sort ?? [], lang);
+  }, [all, fields, barFilter, advanced, ranges, collection, settings?.sort, lang]);
 
   const barFields = useMemo<TFilterBarField[]>(() => {
     const values = barValues(barFilter);
@@ -130,6 +138,26 @@ export default function App() {
   const [dropOver, setDropOver] = useState(false);
   const builder = useRef<FilterApi>(null);
   const { pickFile, importFile, report, clearReport, busy } = useImportPrototype();
+
+  // Commercial offers (PDF): from a row, the selection, the shortlist or the filtered rows.
+  const offerParcels = useMemo(() => new Map(all.map((r) => [r.id, toOfferParcel(r, refs, lang)])), [all, refs, lang]);
+  const offers = useOffers();
+  const [offerEdit, setOfferEdit] = useState<{ open: boolean; offer: Offer | null }>({ open: false, offer: null });
+  const [offersOpen, setOffersOpen] = useState(false);
+  const startOffer = useCallback(
+    (from: DisplayRow[]) => {
+      if (!from.length) return;
+      if (from.length > 500) return void toast.error(t("offer.too_many", { count: from.length }));
+      const parcels = from.map((r) => offerParcels.get(r.id)).filter((p) => p !== undefined);
+      setOfferEdit({ open: true, offer: newOffer(parcels, t, lang) });
+    },
+    [offerParcels, t, lang],
+  );
+  const printOffer = async (offer: Offer) => {
+    const parcels = parcelsOf(offer, offerParcels);
+    const images = await loadImages(blobs, allPhotos(offer, parcels, parcels.length === 1).map((p) => p.sha256), new Map());
+    await printHtml(offerHtml({ offer, parcels, images, t, lang }));
+  };
 
   // Dropped cadastral numbers open the form one after another.
   const openDraft = useCallback((queue: string[], index: number) => {
@@ -165,6 +193,8 @@ export default function App() {
           return toast(t("collection.added", { count: selected.length }));
         case "copy":
           return void copyRows(selected, label).then(() => toast(t("menu.copied", { count: selected.length })));
+        case "offer":
+          return startOffer(selected);
         case "filter-only":
         case "filter-exclude":
         case "filter-advanced": {
@@ -177,7 +207,7 @@ export default function App() {
         }
       }
     },
-    [label, onLayout, setCollection, t],
+    [label, onLayout, setCollection, startOffer, t],
   );
 
   const onDropRows = async (e: React.DragEvent) => {
@@ -218,7 +248,7 @@ export default function App() {
     }
   };
 
-  const filtered = Boolean(barFilter?.rules?.length || advanced?.rules?.length);
+  const filtered = Boolean(barFilter?.rules?.length || advanced?.rules?.length || Object.keys(ranges ?? {}).length);
   const FilterTheme = dark ? FilterWillowDark : FilterWillow;
   if (!settings || !collection) return null;
 
@@ -269,6 +299,28 @@ export default function App() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
+              <Button variant="secondary" data-testid="offers-menu">
+                <FileText /> {t("offer.menu")}
+                {offers.length > 0 && <Badge variant="outline" className="ml-0.5 px-1.5">{offers.length}</Badge>}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={!rows.length} onSelect={() => startOffer(rows)}>
+                {t("offer.from_filtered", { count: rows.length })}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!collection.ids.length}
+                onSelect={() => startOffer(all.filter((r) => collection.ids.includes(r.id)))}
+              >
+                {t("offer.from_collection_n", { count: collection.ids.length })}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setOffersOpen(true)}>{t("offer.saved_n", { count: offers.length })}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button variant="secondary" disabled={busy}>
                 <FileUp /> {t("action.import")}
               </Button>
@@ -299,6 +351,9 @@ export default function App() {
                   onChange={({ value }) => onLayout((l) => ({ ...l, filterBar: value?.rules?.length ? value : null }))}
                 />
               </FilterTheme>
+              <div className="mt-2">
+                <RangeFilters grid={grid} rows={all} ranges={settings.ranges} onChange={(r) => onLayout((l) => ({ ...l, ranges: r }))} />
+              </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant={advanced ? "default" : "outline"} size="sm" onClick={() => setAdvancedOpen(true)}>
@@ -310,7 +365,7 @@ export default function App() {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    onLayout((l) => ({ ...l, filterBar: null, advancedFilter: null }));
+                    onLayout((l) => ({ ...l, filterBar: null, advancedFilter: null, ranges: {} }));
                     remountFilters();
                   }}
                 >
@@ -332,6 +387,7 @@ export default function App() {
           onChange={setCollection}
           onCopy={(items) => void copyRows(items, label).then(() => toast(t("menu.copied", { count: items.length })))}
           onExport={(items) => exportCsv(grid, items, t)}
+          onOffer={startOffer}
         />
 
         <Card
@@ -378,6 +434,7 @@ export default function App() {
               dark={dark}
               onEdit={onEdit}
               onDelete={onDelete}
+              onOffer={(r) => startOffer([r])}
               onMenu={onMenu}
               onDragStart={() => setDraggingOut(true)}
               onDragEnd={() => setDraggingOut(false)}
@@ -387,6 +444,24 @@ export default function App() {
       </main>
 
       <ParcelEditor open={editing.open} row={editing.row} draft={editing.draft} note={editing.note} onClose={closeEditor} />
+
+      <OfferEditor
+        open={offerEdit.open}
+        offer={offerEdit.offer}
+        parcels={offerParcels}
+        onClose={() => setOfferEdit((e) => ({ ...e, open: false }))}
+      />
+      <OffersList
+        open={offersOpen}
+        onOpenChange={setOffersOpen}
+        offers={offers}
+        parcels={offerParcels}
+        onOpen={(offer) => {
+          setOffersOpen(false);
+          setOfferEdit({ open: true, offer });
+        }}
+        onPrint={(offer) => void printOffer(offer)}
+      />
 
       <TableSettings open={settingsOpen} onOpenChange={setSettingsOpen} grid={grid} layout={settings} onLayout={onLayout} />
 

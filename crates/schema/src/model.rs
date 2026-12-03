@@ -8,6 +8,10 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// Bump when the generated SQL changes for the same schemas (e.g. a new kind
+/// of migration statement), so existing databases apply it.
+pub const DDL_REVISION: u32 = 2;
+
 /// Folders under the schema root that hold `*.schema.json` entity files.
 pub const ENTITY_DIRS: [&str; 2] = ["refs", "entities"];
 
@@ -172,6 +176,9 @@ impl Registry {
         ensure!(!files.is_empty(), "no *.schema.json files under {}", root.display());
 
         let mut hasher = <sha2::Sha256 as sha2::Digest>::new();
+        // Devices re-run the DDL only when the version changes, so it must change
+        // with the generator's output too, not only with the schemas.
+        sha2::Digest::update(&mut hasher, format!("ddl-revision:{DDL_REVISION}\n").as_bytes());
         let mut entities = Vec::new();
         for path in files {
             let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;

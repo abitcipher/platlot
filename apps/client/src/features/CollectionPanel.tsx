@@ -1,7 +1,7 @@
 // A saved per-user selection of parcels ("collection"): rows are dragged out of
 // the table (or added from the row menu) and dropped here. It can narrow the
 // table, be copied (e.g. into a message to a client) or exported.
-import { ClipboardCopy, Download, Filter, FolderHeart, Trash2, X } from "lucide-react";
+import { ClipboardCopy, Download, FileText, Filter, FolderHeart, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -33,6 +33,7 @@ export function CollectionPanel(props: {
   onChange: (update: (c: Collection) => Collection) => void;
   onCopy: (rows: DisplayRow[]) => void;
   onExport: (rows: DisplayRow[]) => void;
+  onOffer: (rows: DisplayRow[]) => void;
 }) {
   const { collection, onChange } = props;
   const { t } = useTranslation();
@@ -84,6 +85,9 @@ export function CollectionPanel(props: {
                 onClick={() => onChange((c) => ({ ...c, only: !c.only }))}
               >
                 <Filter /> {t("collection.only")}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => props.onOffer(items)}>
+                <FileText /> {t("offer.from_collection")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => props.onCopy(items)}>
                 <ClipboardCopy /> {t("action.copy")}

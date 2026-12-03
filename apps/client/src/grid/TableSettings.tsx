@@ -146,7 +146,7 @@ export function TableSettings(props: {
         </div>
 
         <div className="flex justify-between border-t px-5 py-3">
-          <Button variant="ghost" onClick={() => onLayout((l) => ({ ...layoutOf(defaultSettings(grid)), filterBar: l.filterBar, advancedFilter: l.advancedFilter }))}>
+          <Button variant="ghost" onClick={() => onLayout((l) => ({ ...layoutOf(defaultSettings(grid)), filterBar: l.filterBar, advancedFilter: l.advancedFilter, ranges: l.ranges }))}>
             <RotateCcw /> {t("table.reset")}
           </Button>
           <Button onClick={() => props.onOpenChange(false)}>{t("action.done")}</Button>

@@ -12,7 +12,7 @@ import {
   type ICellProps,
   type IColumnConfig,
 } from "@svar-ui/react-grid";
-import { Copy, ExternalLink, GripVertical, Pencil, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, FileText, GripVertical, Pencil, Trash2 } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -26,7 +26,7 @@ import { buildHeaders, type HeaderSpec } from "./headers";
 import { columnLabel, type DisplayRow, type GridColumnSpec, type GridSpec } from "./model";
 import { nextSort, ROW_HEIGHT, setColumn, type GridLayout } from "./settings";
 
-export type RowMenuAction = "edit" | "delete" | "filter-only" | "filter-exclude" | "filter-advanced" | "collect" | "copy";
+export type RowMenuAction = "edit" | "delete" | "filter-only" | "filter-exclude" | "filter-advanced" | "collect" | "copy" | "offer";
 
 export interface ParcelGridProps {
   grid: GridSpec;
@@ -36,6 +36,8 @@ export interface ParcelGridProps {
   dark: boolean;
   onEdit: (row: DisplayRow) => void;
   onDelete: (row: DisplayRow) => void;
+  /** Row action "offer": a commercial offer (PDF) for this parcel. */
+  onOffer?: (row: DisplayRow) => void;
   /** Right-click menu on a cell; column is the clicked data column, if any. */
   onMenu: (action: RowMenuAction, row: DisplayRow, column: GridColumnSpec | null, selected: DisplayRow[]) => void;
   onDragStart?: () => void;
@@ -122,12 +124,13 @@ export function ParcelGrid(props: ParcelGridProps) {
         return config;
       });
 
-    if (grid.rowActions?.length || grid.drag?.out) {
+    const actions = new Set(grid.rowActions ?? []);
+    if (actions.size || grid.drag?.out) {
       cols.unshift({
         id: ACTIONS,
         header: twoRows ? [{ text: "", rowspan: 2 }] : "",
         footer: twoRows ? [{ text: "" }] : "",
-        width: grid.drag?.out ? 100 : 76,
+        width: (grid.drag?.out ? 24 : 0) + actions.size * 30 + 14,
         cell: ({ row }: ICellProps) => (
           <div className="flex h-full items-center gap-0.5">
             {grid.drag?.out && (
@@ -165,18 +168,35 @@ export function ParcelGrid(props: ParcelGridProps) {
                 <GripVertical className="size-4" />
               </span>
             )}
-            <Button size="icon" variant="ghost" className="size-7" aria-label={t("action.edit")} onClick={() => latest.current.onEdit(row as DisplayRow)}>
-              <Pencil className="size-3.5" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-7 text-destructive hover:text-destructive"
-              aria-label={t("action.delete")}
-              onClick={() => latest.current.onDelete(row as DisplayRow)}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
+            {actions.has("edit") && (
+              <Button size="icon" variant="ghost" className="size-7" title={t("action.edit")} aria-label={t("action.edit")} onClick={() => latest.current.onEdit(row as DisplayRow)}>
+                <Pencil className="size-3.5" />
+              </Button>
+            )}
+            {actions.has("offer") && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="size-7"
+                title={t("offer.row_action")}
+                aria-label={t("offer.row_action")}
+                onClick={() => latest.current.onOffer?.(row as DisplayRow)}
+              >
+                <FileText className="size-3.5" />
+              </Button>
+            )}
+            {actions.has("delete") && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="size-7 text-destructive hover:text-destructive"
+                title={t("action.delete")}
+                aria-label={t("action.delete")}
+                onClick={() => latest.current.onDelete(row as DisplayRow)}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            )}
           </div>
         ),
       });
@@ -228,6 +248,7 @@ export function ParcelGrid(props: ParcelGridProps) {
       { comp: "separator" },
       { id: "collect", text: t("menu.collect"), icon: "wxi-plus" },
       { id: "copy", text: t("menu.copy_rows"), icon: "wxi-content-copy" },
+      { id: "offer", text: t("menu.offer"), icon: "wxi-file" },
       { comp: "separator" },
       { id: "delete", text: t("action.delete"), icon: "wxi-delete" },
     ],
@@ -307,10 +328,18 @@ function cellFor(col: GridColumnSpec, lang: string, t: ReturnType<typeof useTran
       const v = row[col.id];
       if (v === null || v === "" || v === undefined) return null;
       const yes = row._row[col.id] === true;
-      return (
-        <Badge variant={yes ? "default" : "secondary"} className="max-w-full truncate font-normal">
+      const note = col.note ? String(row._row[col.note] ?? "").trim() : "";
+      const badge = (
+        <Badge variant={yes ? "default" : "secondary"} className={cn("truncate font-normal", note ? "shrink-0" : "max-w-full")}>
           {String(v)}
         </Badge>
+      );
+      if (!note) return badge;
+      return (
+        <span className="flex min-w-0 items-center gap-1.5" title={note}>
+          {badge}
+          <span className="truncate text-xs text-muted-foreground">{note}</span>
+        </span>
       );
     };
   }

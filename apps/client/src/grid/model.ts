@@ -24,6 +24,8 @@ export interface GridColumnSpec {
   hidden?: boolean;
   copy?: boolean;
   mono?: boolean;
+  /** A text field of the row shown next to the value (e.g. a note beside a yes/no badge). */
+  note?: string;
 }
 
 export interface GridGroupSpec {
@@ -61,7 +63,9 @@ export function cellValue(grid: GridSpec, col: GridColumnSpec, row: StoredRow, r
     const target = resolvePath(refs, grid.entity, row, col.path);
     // A path ending at the row's own reference may be replaced by free text.
     if (col.fallback && row[col.fallback]) return row[col.fallback];
-    return target ? refLabel(refs, target.entity, target.id, lang) : "";
+    if (!target) return "";
+    const label = refLabel(refs, target.entity, target.id, lang);
+    return col.show === "code+name" ? `${target.id} — ${label}` : label;
   }
   const field = fieldOf(grid.entity, col.id);
   const value = row[col.id];

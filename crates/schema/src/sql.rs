@@ -93,7 +93,14 @@ fn create_table(out: &mut String, entity: &Entity) {
     writeln!(out, "-- {} ({:?}, sync: {:?})", spec.name, spec.kind, spec.sync.direction).unwrap();
     writeln!(out, "CREATE TABLE IF NOT EXISTS {} (", quote_ident(&spec.table)).unwrap();
     writeln!(out, "  {}", columns.join(",\n  ")).unwrap();
-    writeln!(out, ");\n").unwrap();
+    writeln!(out, ");").unwrap();
+    // Tables created by an older schema get the columns added since. Only columns
+    // that existing rows can take (nullable or with a default) can be added this
+    // way; a new required column without a default needs a hand-written migration.
+    for field in entity.fields.iter().filter(|f| f.name != "id" && (f.nullable || f.default.is_some())) {
+        writeln!(out, "ALTER TABLE {} ADD COLUMN IF NOT EXISTS {};", quote_ident(&spec.table), column(entity, field)).unwrap();
+    }
+    out.push('\n');
 }
 
 fn column(entity: &Entity, field: &Field) -> String {

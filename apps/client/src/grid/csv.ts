@@ -10,7 +10,12 @@ export function toCsv(grid: GridSpec, rows: DisplayRow[], t: TFunction): string 
     return /[";\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   };
   const lines = [cols.map((c) => esc(columnLabel(t, grid, c))).join(";")];
-  for (const r of rows) lines.push(cols.map((c) => esc(c.as === "link" || c.as === "phone" ? r._row[c.id] : r[c.id])).join(";"));
+  const value = (r: DisplayRow, c: GridSpec["columns"][number]) => {
+    const v = c.as === "link" || c.as === "phone" ? r._row[c.id] : r[c.id];
+    const note = c.note ? String(r._row[c.note] ?? "").trim() : "";
+    return note ? `${String(v ?? "")} — ${note}` : v;
+  };
+  for (const r of rows) lines.push(cols.map((c) => esc(value(r, c))).join(";"));
   return "﻿" + lines.join("\r\n");
 }
 

@@ -48,7 +48,8 @@
           "scope": "#/properties/target_purpose_id",
           "options": { "widget": "ref-tree-select", "ref": "land_purpose", "selectable": ["type"] },
           "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/purpose_change_planned", "schema": { "const": true } } }
-        }
+        },
+        { "type": "Control", "scope": "#/properties/purpose_change_note", "options": { "multi": true } }
       ]
     },
     {

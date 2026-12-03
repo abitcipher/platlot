@@ -160,6 +160,31 @@
             }
           ]
         },
+        "ranges": {
+          "type": "object",
+          "description": "From–to filters of numeric columns, by column id",
+          "propertyNames": {
+            "pattern": "^[a-z_]+$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
         "density": {
           "enum": [
             "compact",

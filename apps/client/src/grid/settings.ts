@@ -22,10 +22,17 @@ export interface GridLayout {
   /** Quick filter bar (SVAR FilterBar) as a filter set; field values are read back with barValues(). */
   filterBar: IFilterSet | null;
   advancedFilter: IFilterSet | null;
+  /** From–to filters of numeric columns (grid schema filter: "range"), by column id. */
+  ranges: Record<string, Range>;
   density: Density;
   footer: boolean;
   /** Data columns frozen on the left (after the actions column). */
   frozen: number;
+}
+
+export interface Range {
+  min?: number | null;
+  max?: number | null;
 }
 
 export interface SavedView {
@@ -48,6 +55,7 @@ export function defaultSettings(grid: GridSpec): GridSettings {
     sort: (grid.defaultSort ?? []).map((s) => ({ key: s.field, order: s.dir })),
     filterBar: null,
     advancedFilter: null,
+    ranges: {},
     density: "normal",
     footer: true,
     frozen: 0,
@@ -63,21 +71,29 @@ function mergeColumns(grid: GridSpec, saved: ColumnState[] | undefined): ColumnS
   for (const c of saved ?? []) {
     if (known.has(c.id) && !out.some((o) => o.id === c.id)) out.push({ ...c });
   }
-  for (const c of grid.columns) {
-    if (!out.some((o) => o.id === c.id)) out.push({ id: c.id, ...(c.hidden ? { hidden: true } : {}), ...(c.width ? { width: c.width } : {}) });
-  }
+  // Columns added to the schema later go right after their schema neighbour.
+  grid.columns.forEach((c, i) => {
+    if (out.some((o) => o.id === c.id)) return;
+    const prev = grid.columns[i - 1];
+    const at = prev ? out.findIndex((o) => o.id === prev.id) + 1 : 0;
+    out.splice(at, 0, { id: c.id, ...(c.hidden ? { hidden: true } : {}), ...(c.width ? { width: c.width } : {}) });
+  });
   return out;
 }
 
 function mergeLayout(grid: GridSpec, saved: Partial<GridLayout> | undefined, base: GridLayout): GridLayout {
   const columnIds = new Set(grid.columns.map((c) => c.id));
   const groupIds = new Set((grid.groups ?? []).map((g) => g.id));
+  const rangeColumns = new Set(grid.columns.filter((c) => c.filter === "range").map((c) => c.id));
   return {
     columns: mergeColumns(grid, saved?.columns ?? base.columns),
     collapsed: (saved?.collapsed ?? base.collapsed).filter((g) => groupIds.has(g)),
     sort: (saved?.sort ?? base.sort).filter((s) => columnIds.has(s.key) || s.key === "created_at"),
     filterBar: saved?.filterBar ?? base.filterBar,
     advancedFilter: saved?.advancedFilter ?? base.advancedFilter,
+    ranges: Object.fromEntries(
+      Object.entries(saved?.ranges ?? base.ranges).filter(([id, r]) => rangeColumns.has(id) && isSet(r)),
+    ),
     density: saved?.density ?? base.density,
     footer: saved?.footer ?? base.footer,
     frozen: saved?.frozen ?? base.frozen,
@@ -92,6 +108,23 @@ export function mergeSettings(grid: GridSpec, saved: Partial<GridSettings> | nul
     views: (saved.views ?? []).map((v) => ({ ...v, layout: mergeLayout(grid, v.layout, base) })),
     activeView: saved.activeView ?? null,
   };
+}
+
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** A range with at least one bound. */
+export function isSet(r: Range | undefined): boolean {
+  return Boolean(r && (isNum(r.min) || isNum(r.max)));
+}
+
+/** Range filters as a filter set for applyFilters (bounds are inclusive). */
+export function rangeFilter(ranges: Record<string, Range>): IFilterSet | null {
+  const rules: { field: string; filter: "greaterOrEqual" | "lessOrEqual"; type: "number"; value: number }[] = [];
+  for (const [field, r] of Object.entries(ranges)) {
+    if (isNum(r.min)) rules.push({ field, filter: "greaterOrEqual", type: "number", value: r.min });
+    if (isNum(r.max)) rules.push({ field, filter: "lessOrEqual", type: "number", value: r.max });
+  }
+  return rules.length ? { glue: "and", rules } : null;
 }
 
 export function layoutOf(s: GridSettings): GridLayout {

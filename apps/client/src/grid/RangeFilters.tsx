@@ -1,0 +1,138 @@
+// From–to filters for numeric columns (grid schema `"filter": "range"`): one
+// compact button per column that opens a popover with two inputs. Values are
+// part of the saved table layout (GridLayout.ranges) and of saved views.
+import { ChevronDown, X } from "lucide-react";
+import { useId } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { formatNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { columnLabel, type DisplayRow, type GridColumnSpec, type GridSpec } from "./model";
+import { isSet, type Range } from "./settings";
+
+/** "1,5" or "1.5" → 1.5; empty or not a number → null. */
+export function parseBound(text: string): number | null {
+  const s = text.replace(/\s/g, "").replace(",", ".");
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+function extent(rows: DisplayRow[], id: string): [number, number] | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const r of rows) {
+    const v = r[id];
+    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
+  }
+  return lo <= hi ? [lo, hi] : null;
+}
+
+function digitsOf(col: GridColumnSpec): number {
+  return col.as === "money" ? 0 : 4;
+}
+
+export function RangeFilters(props: {
+  grid: GridSpec;
+  rows: DisplayRow[];
+  ranges: Record<string, Range>;
+  onChange: (ranges: Record<string, Range>) => void;
+}) {
+  const { grid, ranges, onChange } = props;
+  const columns = grid.columns.filter((c) => c.filter === "range");
+  if (!columns.length) return null;
+
+  const set = (id: string, r: Range) => {
+    const next = { ...ranges };
+    if (isSet(r)) next[id] = r;
+    else delete next[id];
+    onChange(next);
+  };
+
+  return (
+    <div className="flex flex-wrap gap-2" data-testid="range-filters">
+      {columns.map((col) => (
+        <RangeButton key={col.id} grid={grid} col={col} rows={props.rows} value={ranges[col.id] ?? {}} onChange={(r) => set(col.id, r)} />
+      ))}
+    </div>
+  );
+}
+
+function RangeButton(props: { grid: GridSpec; col: GridColumnSpec; rows: DisplayRow[]; value: Range; onChange: (r: Range) => void }) {
+  const { col, value } = props;
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const id = useId();
+  const label = columnLabel(t, props.grid, col);
+  const active = isSet(value);
+  const fmt = (n: number | null | undefined) => (typeof n === "number" ? formatNumber(n, lang, digitsOf(col)) : "");
+  const summary =
+    typeof value.min === "number" && typeof value.max === "number"
+      ? `${fmt(value.min)} – ${fmt(value.max)}`
+      : typeof value.min === "number"
+        ? `≥ ${fmt(value.min)}`
+        : typeof value.max === "number"
+          ? `≤ ${fmt(value.max)}`
+          : "";
+  const span = extent(props.rows, col.id);
+
+  return (
+    <Popover>
+      <div className={cn("flex items-center rounded-md border bg-background shadow-xs", active && "border-primary/60 bg-primary/5")}>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="sm" className="h-8 gap-1 rounded-r-none font-normal" data-range={col.id}>
+            <span className={cn(!active && "text-muted-foreground")}>{label}</span>
+            {active && <span className="font-medium tabular-nums">{summary}</span>}
+            <ChevronDown className="size-3.5 opacity-60" />
+          </Button>
+        </PopoverTrigger>
+        {active && (
+          <Button variant="ghost" size="icon" className="size-8 rounded-l-none" aria-label={t("filter.range_clear")} onClick={() => props.onChange({})}>
+            <X className="size-3.5" />
+          </Button>
+        )}
+      </div>
+      <PopoverContent align="start" className="w-72 space-y-3">
+        <p className="text-sm font-medium">{label}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {(["min", "max"] as const).map((bound) => (
+            <div key={bound} className="space-y-1">
+              <Label htmlFor={`${id}-${bound}`} className="text-xs text-muted-foreground">
+                {t(`filter.range_${bound}`)}
+              </Label>
+              <Input
+                id={`${id}-${bound}`}
+                inputMode="decimal"
+                className="h-8 tabular-nums"
+                // Remount when the value is cleared from outside so the text follows.
+                key={String(value[bound] ?? "")}
+                defaultValue={fmt(value[bound]).replace(/\s/g, "")}
+                placeholder={span ? fmt(bound === "min" ? span[0] : span[1]) : ""}
+                onBlur={(e) => props.onChange({ ...value, [bound]: parseBound(e.currentTarget.value) })}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") props.onChange({ ...value, [bound]: parseBound(e.currentTarget.value) });
+                }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-between">
+          <Button variant="ghost" size="sm" disabled={!active} onClick={() => props.onChange({})}>
+            {t("filter.range_clear")}
+          </Button>
+          {span && (
+            <span className="self-center text-xs text-muted-foreground tabular-nums">
+              {fmt(span[0])} – {fmt(span[1])}
+            </span>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

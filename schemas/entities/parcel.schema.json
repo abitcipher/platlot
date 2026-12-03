@@ -24,6 +24,7 @@
     "land_category_id": { "type": "string", "x-ref": "land_category" },
     "purpose_id": { "type": "string", "x-ref": "land_purpose", "x-index": true },
     "purpose_change_planned": { "type": "boolean", "default": false },
+    "purpose_change_note": { "type": ["string", "null"], "maxLength": 1000, "description": "Free text about the change of purpose (stage, documents, terms); shown next to the yes/no flag" },
     "target_purpose_id": { "type": ["string", "null"], "x-ref": "land_purpose" },
     "owner_name": { "type": "string", "minLength": 1, "maxLength": 300, "x-sensitive": true },
     "owner_phone": { "type": ["string", "null"], "pattern": "^\\+?[0-9 ()-]{7,20}$", "x-sensitive": true },

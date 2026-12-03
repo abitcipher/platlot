@@ -79,6 +79,8 @@ export function usePersistentSetting<T>(
       setValue((prev) => {
         if (prev === null) return prev;
         const next = typeof u === "function" ? (u as (p: T) => T)(prev) : u;
+        // Components may report a value they were given back (e.g. the filter bar on mount): no write then.
+        if (next === prev || JSON.stringify(next) === JSON.stringify(prev)) return prev;
         if (pending.current) clearTimeout(pending.current.timer);
         pending.current = { value: next, timer: setTimeout(flush, delay) };
         return next;

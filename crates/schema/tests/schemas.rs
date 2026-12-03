@@ -130,3 +130,15 @@ fn registry_requires_closed_schemas() {
     let err = load_with(schema).unwrap_err();
     assert!(format!("{err:#}").contains("additionalProperties"), "{err:#}");
 }
+
+#[test]
+fn ddl_adds_new_optional_columns_to_existing_tables() {
+    let registry = Registry::load(&schemas_root()).unwrap();
+    let sql = platlot_schema::sql::ddl(&registry, platlot_schema::sql::Target::Client);
+    // Nullable and defaulted columns can be added to a table that already has rows...
+    assert!(sql.contains("ALTER TABLE \"parcel\" ADD COLUMN IF NOT EXISTS \"purpose_change_note\" text;"));
+    assert!(sql.contains("ALTER TABLE \"parcel\" ADD COLUMN IF NOT EXISTS \"photos\" jsonb NOT NULL DEFAULT '[]'::jsonb;"));
+    // ...required ones without a default cannot, and the primary key never is.
+    assert!(!sql.contains("ADD COLUMN IF NOT EXISTS \"owner_name\""));
+    assert!(!sql.contains("ADD COLUMN IF NOT EXISTS \"id\""));
+}
