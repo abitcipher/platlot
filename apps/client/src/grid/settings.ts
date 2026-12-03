@@ -26,6 +26,8 @@ export interface GridLayout {
   ranges: Record<string, Range>;
   density: Density;
   footer: boolean;
+  /** Long text wraps onto several lines and rows grow to fit. */
+  wrap: boolean;
   /** Data columns frozen on the left (after the actions column). */
   frozen: number;
 }
@@ -58,6 +60,7 @@ export function defaultSettings(grid: GridSpec): GridSettings {
     ranges: {},
     density: "normal",
     footer: true,
+    wrap: false,
     frozen: 0,
     views: [],
     activeView: null,
@@ -96,6 +99,7 @@ function mergeLayout(grid: GridSpec, saved: Partial<GridLayout> | undefined, bas
     ),
     density: saved?.density ?? base.density,
     footer: saved?.footer ?? base.footer,
+    wrap: saved?.wrap ?? base.wrap,
     frozen: saved?.frozen ?? base.frozen,
   };
 }

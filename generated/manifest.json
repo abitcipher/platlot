@@ -1,5 +1,5 @@
 {
-  "version": "6753ccc8c08ab08432472ba4bb7c121809f720341d1780c5bf58c0a3374e4142",
+  "version": "138140bff9cebb4af5a75753d63e850f54c7c73290371d2ccf4d610cdda3af22",
   "entities": [
     {
       "name": "admin_unit",
@@ -968,6 +968,10 @@
               },
               "footer": {
                 "type": "boolean"
+              },
+              "wrap": {
+                "type": "boolean",
+                "description": "Long text wraps onto several lines; rows grow to fit"
               },
               "frozen": {
                 "type": "integer",

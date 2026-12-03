@@ -139,6 +139,7 @@
   "table.frozen_n_many": "{count} колонок",
   "table.frozen_n_other": "{count} колонки",
   "table.footer": "Рядок підсумків",
+  "table.wrap": "Довгий текст у кілька рядків",
   "table.columns": "Колонки",
   "table.columns_hint": "Перетягніть, щоб змінити порядок",
   "table.reset_width": "Ширина за замовчуванням",

@@ -92,7 +92,7 @@
       "width": 200,
       "filter": "boolean",
       "as": "badge",
-      "note": "purpose_change_note"
+      "details": ["target_purpose_id", "purpose_change_note"]
     },
     {
       "id": "owner_name",

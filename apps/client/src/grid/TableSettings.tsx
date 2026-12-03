@@ -74,6 +74,10 @@ export function TableSettings(props: {
               <Checkbox checked={layout.footer} onCheckedChange={(v) => onLayout((l) => ({ ...l, footer: v === true }))} />
               {t("table.footer")}
             </label>
+            <label className="col-span-2 flex items-center gap-2 text-sm">
+              <Checkbox checked={layout.wrap} onCheckedChange={(v) => onLayout((l) => ({ ...l, wrap: v === true }))} data-setting="wrap" />
+              {t("table.wrap")}
+            </label>
           </section>
 
           <Separator />

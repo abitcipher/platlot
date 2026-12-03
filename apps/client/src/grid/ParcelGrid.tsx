@@ -23,7 +23,7 @@ import { formatMoney, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { dragPayload, writeDrag } from "./dnd";
 import { buildHeaders, type HeaderSpec } from "./headers";
-import { columnLabel, type DisplayRow, type GridColumnSpec, type GridSpec } from "./model";
+import { columnLabel, type DisplayRow, type GridColumnSpec, type GridSpec, detailsKey } from "./model";
 import { nextSort, ROW_HEIGHT, setColumn, type GridLayout } from "./settings";
 
 export type RowMenuAction = "edit" | "delete" | "filter-only" | "filter-exclude" | "filter-advanced" | "collect" | "copy" | "offer";
@@ -266,7 +266,7 @@ export function ParcelGrid(props: ParcelGridProps) {
   return (
     <Theme fonts={false}>
       <div
-        className="h-full"
+        className={cn("h-full", layout.wrap && "grid-wrap")}
         onContextMenuCapture={(e) => {
           const cell = (e.target as HTMLElement).closest("[data-col-id]");
           // SVAR writes ids into the DOM as ":<id>".
@@ -297,6 +297,7 @@ export function ParcelGrid(props: ParcelGridProps) {
               data={rows}
               columns={columns}
               footer={layout.footer}
+              autoRowHeight={layout.wrap}
               multiselect
               select
               sortMarks={sortMarks}
@@ -328,17 +329,23 @@ function cellFor(col: GridColumnSpec, lang: string, t: ReturnType<typeof useTran
       const v = row[col.id];
       if (v === null || v === "" || v === undefined) return null;
       const yes = row._row[col.id] === true;
-      const note = col.note ? String(row._row[col.note] ?? "").trim() : "";
+      const lines = (row[detailsKey(col)] as string[] | undefined) ?? [];
       const badge = (
-        <Badge variant={yes ? "default" : "secondary"} className={cn("truncate font-normal", note ? "shrink-0" : "max-w-full")}>
+        <Badge variant={yes ? "default" : "secondary"} className={cn("truncate font-normal", lines.length ? "shrink-0" : "max-w-full")}>
           {String(v)}
         </Badge>
       );
-      if (!note) return badge;
+      if (!lines.length) return badge;
       return (
-        <span className="flex min-w-0 items-center gap-1.5" title={note} data-note>
+        <span className="flex min-w-0 items-center gap-1.5" title={lines.join("\n")} data-note>
           {badge}
-          <span className="line-clamp-2 text-xs leading-tight whitespace-normal text-muted-foreground">{note}</span>
+          <span className="flex min-w-0 flex-col text-xs leading-tight">
+            {lines.map((l, i) => (
+              <span key={i} className={cn("truncate", i > 0 && "text-muted-foreground")}>
+                {l}
+              </span>
+            ))}
+          </span>
         </span>
       );
     };

@@ -83,9 +83,11 @@ export function csvRecords(rows: string[][], headers: Map<string, string>): { re
       const v = i >= 0 ? cells[i]?.trim() : undefined;
       return v ? v : undefined;
     };
-    // "Так — ДПТ на погодженні": the flag, then the note.
+    // "Так | → 11.02 — … | ДПТ на погодженні": the flag, the new purpose, the note.
     const planned = get("purpose_change_planned") ?? "";
-    const [flag = "", ...note] = planned.split(" — ");
+    const [flag = "", ...parts] = planned.split(" | ").map((p) => p.trim());
+    const target = parts.find((p) => /^→\s*\d{2}\.\d{2}/.test(p))?.replace(/^→\s*/, "");
+    const note = parts.filter((p) => !p.startsWith("→"));
     const phonesText = get("owner_phones") ?? get("owner_phone");
     return {
       raion: get("raion"),
@@ -97,8 +99,8 @@ export function csvRecords(rows: string[][], headers: Map<string, string>): { re
       category: get("land_category_id"),
       purposeCode: get("purpose_id"),
       purposeChangeFlag: YES.has(flag.trim().toLowerCase()),
-      purposeChangeNote: note.join(" — ") || get("purpose_change_note"),
-      targetPurposeCode: get("target_purpose_id"),
+      purposeChangeNote: note.join(" | ") || get("purpose_change_note"),
+      targetPurposeCode: target ?? get("target_purpose_id"),
       owner: get("owner_name"),
       phones: phonesText ? splitPhones(phonesText).phones : [],
       currency: get("currency"),

@@ -195,6 +195,10 @@
         "footer": {
           "type": "boolean"
         },
+        "wrap": {
+          "type": "boolean",
+          "description": "Long text wraps onto several lines; rows grow to fit"
+        },
         "frozen": {
           "type": "integer",
           "minimum": 0,

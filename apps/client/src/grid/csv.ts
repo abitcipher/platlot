@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 
-import { columnLabel, type DisplayRow, type GridSpec } from "./model";
+import { columnLabel, detailsKey, type DisplayRow, type GridSpec } from "./model";
 
 /** CSV of the visible columns, ";"-separated with a BOM so Excel opens it in UTF-8. */
 export function toCsv(grid: GridSpec, rows: DisplayRow[], t: TFunction): string {
@@ -13,8 +13,9 @@ export function toCsv(grid: GridSpec, rows: DisplayRow[], t: TFunction): string 
   const value = (r: DisplayRow, c: GridSpec["columns"][number]) => {
     const raw = c.as === "link" || c.as === "phone" ? r._row[c.id] : r[c.id];
     const v = Array.isArray(raw) ? raw.join(", ") : raw;
-    const note = c.note ? String(r._row[c.note] ?? "").trim() : "";
-    return note ? `${String(v ?? "")} — ${note}` : v;
+    // Detail lines follow the value: "Так | → 11.02 — … | note".
+    const lines = c.details ? ((r[detailsKey(c)] as string[] | undefined) ?? []) : [];
+    return lines.length ? [String(v ?? ""), ...lines].join(" | ") : v;
   };
   for (const r of rows) lines.push(cols.map((c) => esc(value(r, c))).join(";"));
   return "﻿" + lines.join("\r\n");

@@ -135,6 +135,7 @@
   "table.frozen_n_one": "{count} column",
   "table.frozen_n_other": "{count} columns",
   "table.footer": "Totals row",
+  "table.wrap": "Long text on several lines",
   "table.columns": "Columns",
   "table.columns_hint": "Drag to reorder",
   "table.reset_width": "Default width",

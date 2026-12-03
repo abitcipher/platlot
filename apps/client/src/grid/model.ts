@@ -24,8 +24,11 @@ export interface GridColumnSpec {
   hidden?: boolean;
   copy?: boolean;
   mono?: boolean;
-  /** A text field of the row shown next to the value (e.g. a note beside a yes/no badge). */
-  note?: string;
+  /**
+   * Fields of the row shown after the value, one per line (e.g. the new purpose
+   * and a note beside a yes/no badge). References show as "code — name".
+   */
+  details?: string[];
 }
 
 export interface GridGroupSpec {
@@ -48,6 +51,20 @@ export interface GridSpec {
 }
 
 export type DisplayRow = Record<string, unknown> & { id: string; _row: StoredRow };
+
+/** Key of a column's detail lines in a display row. */
+export const detailsKey = (col: GridColumnSpec) => `${col.id}:details`;
+
+function detailLines(grid: GridSpec, col: GridColumnSpec, row: StoredRow, refs: RefIndex, lang: string): string[] {
+  return (col.details ?? [])
+    .map((name) => {
+      const v = row[name];
+      if (v === null || v === undefined || v === "") return "";
+      const ref = fieldOf(grid.entity, name)?.reference;
+      return ref ? `→ ${String(v)} — ${refLabel(refs, ref, v, lang)}` : String(v).trim();
+    })
+    .filter(Boolean);
+}
 
 export function columnLabel(t: TFunction, grid: GridSpec, col: GridColumnSpec): string {
   return t(col.i18n ?? `field.${grid.entity}.${col.id}`, { defaultValue: col.id });
@@ -87,7 +104,10 @@ export function cellValue(grid: GridSpec, col: GridColumnSpec, row: StoredRow, r
 export function displayRows(grid: GridSpec, rows: StoredRow[], refs: RefIndex, t: TFunction, lang: string): DisplayRow[] {
   return rows.map((row) => {
     const out: DisplayRow = { id: row.id, _row: row, created_at: row.created_at };
-    for (const col of grid.columns) out[col.id] = cellValue(grid, col, row, refs, t, lang);
+    for (const col of grid.columns) {
+      out[col.id] = cellValue(grid, col, row, refs, t, lang);
+      if (col.details) out[detailsKey(col)] = detailLines(grid, col, row, refs, lang);
+    }
     for (const s of grid.search) {
       if (!(s in out)) {
         const [first, ...rest] = s.split(".");

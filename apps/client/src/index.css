@@ -153,3 +153,24 @@
   font: 500 13px/1.4 ui-sans-serif, system-ui, sans-serif;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.2);
 }
+
+/* Table option "long text on several lines": cells wrap instead of cutting
+   text with "…"; the grid measures each row (autoRowHeight). */
+.grid-wrap .wx-cell,
+.grid-wrap .wx-row.wx-autoheight .wx-cell.wx-cell {
+  white-space: normal;
+  /* Break between words (SVAR's auto-height rows set break-all); split a
+     word only when it is longer than the column. */
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.grid-wrap .wx-cell [data-note] {
+  align-items: flex-start;
+}
+.grid-wrap .wx-cell .truncate,
+.grid-wrap .wx-cell .line-clamp-2 {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+}
