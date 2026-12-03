@@ -17,3 +17,4 @@ deploy/.env
 apps/client/src-tauri/target/
 apps/client/src-tauri/gen/
 *.tsbuildinfo
+apps/client/src-tauri/gen/schemas/

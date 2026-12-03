@@ -1,6 +1,10 @@
 [workspace]
 resolver = "3"
-members = ["crates/schema", "crates/server"]
+members = ["crates/schema", "crates/server", "apps/client/src-tauri"]
+# The desktop shell embeds apps/client/dist at compile time and needs WebKitGTK
+# on Linux, so plain `cargo build` / `cargo test` leave it out; build it with
+# `pnpm tauri build` (or `cargo build -p platlot-desktop` after `pnpm build`).
+default-members = ["crates/schema", "crates/server"]
 
 [workspace.package]
 version = "0.1.0"
