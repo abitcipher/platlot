@@ -292,7 +292,7 @@ export default function App() {
         <Card className="gap-3 p-3">
           <div className="flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
-              <FilterTheme>
+              <FilterTheme fonts={false}>
                 <FilterBar
                   key={barKey}
                   fields={barFields}
@@ -396,7 +396,7 @@ export default function App() {
             <DialogTitle>{t("filter.advanced")}</DialogTitle>
             <DialogDescription>{t("filter.advanced_hint")}</DialogDescription>
           </DialogHeader>
-          <FilterTheme>
+          <FilterTheme fonts={false}>
             <div className="max-h-[60vh] min-h-48 overflow-auto">
               <FilterBuilder
                 ref={builder}

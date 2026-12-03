@@ -19,6 +19,7 @@
     "@svar-ui/react-filter": "^2.6.2",
     "@svar-ui/react-grid": "^2.7.7",
     "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-log": "^2.10.2",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "class-variance-authority": "^0.7.1",

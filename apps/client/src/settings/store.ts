@@ -34,7 +34,22 @@ export function usePersistentSetting<T>(
 
   useEffect(() => {
     let alive = true;
-    void readSetting(db, id).then((stored) => alive && setValue(restoreRef.current(stored)));
+    // A broken or unreadable saved value must never block the app: fall back to defaults.
+    const restoreSafely = (stored: unknown) => {
+      try {
+        return restoreRef.current(stored);
+      } catch (e) {
+        console.error(`setting ${id}: could not restore, using defaults`, e);
+        return restoreRef.current(null);
+      }
+    };
+    void readSetting(db, id).then(
+      (stored) => alive && setValue(restoreSafely(stored)),
+      (e: unknown) => {
+        console.error(`setting ${id}: could not read, using defaults`, e);
+        if (alive) setValue(restoreSafely(null));
+      },
+    );
     return () => {
       alive = false;
     };

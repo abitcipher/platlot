@@ -35,11 +35,21 @@ pnpm tauri build --bundles deb     # Linux package in target/release/bundle/
 ```
 
 Linux needs `libwebkit2gtk-4.1-dev` (and `librsvg2-dev`, `libayatana-appindicator3-dev`
-for AppImage). On NVIDIA GPUs, if the window stays blank, start it with
-`WEBKIT_DISABLE_DMABUF_RENDERER=1`.
+for AppImage). The app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` itself (blank windows on
+NVIDIA/Wayland); set it to `0` to opt out. Webview errors and startup steps are written to
+`~/.local/share/app.platlot.registry/logs/platlot.log` (Linux) and to stdout.
 
-macOS and Windows installers are built on GitHub: **Actions → Desktop apps → Run
-workflow** (or push a `v*` tag for a draft release). They are unsigned:
+### Releases
+
+Installers for Linux, macOS and Windows are built on GitHub from version tags; GitHub keeps
+only the latest release (older releases are deleted, their tags stay):
+
+```sh
+node tools/release.mjs 0.2.0        # sets the version everywhere, commits, tags v0.2.0
+git push origin HEAD v0.2.0         # builds all installers and replaces the release
+```
+
+The installers are unsigned:
 
 - macOS: ad-hoc signed; on first launch right-click the app → **Open**, or run
   `xattr -cr /Applications/Platlot.app`.

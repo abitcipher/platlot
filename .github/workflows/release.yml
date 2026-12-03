@@ -1,0 +1,104 @@
+name: Release
+
+# Push a version tag (node tools/release.mjs X.Y.Z, then git push origin HEAD vX.Y.Z).
+# Installers for Linux, macOS and Windows are built into that tag's GitHub
+# release; when all builds succeed the release is published and every older
+# release is deleted, so GitHub keeps only the latest version. Git tags stay,
+# so any version can be rebuilt by re-running this workflow on its tag.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check-version:
+    name: Tag matches version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          tag="${GITHUB_REF_NAME#v}"
+          conf=$(jq -r .version apps/client/src-tauri/tauri.conf.json)
+          pkg=$(jq -r .version apps/client/package.json)
+          cargo=$(sed -n '/\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          echo "tag=$tag tauri=$conf package=$pkg cargo=$cargo"
+          [ "$tag" = "$conf" ] && [ "$tag" = "$pkg" ] && [ "$tag" = "$cargo" ] || {
+            echo "::error::Tag $GITHUB_REF_NAME does not match the versions in the repo; use tools/release.mjs"; exit 1; }
+
+  build:
+    name: ${{ matrix.name }}
+    needs: check-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-22.04
+            args: --bundles deb,rpm,appimage
+          - name: macOS (Apple Silicon + Intel)
+            os: macos-latest
+            args: --target universal-apple-darwin --bundles app,dmg
+          - name: Windows
+            os: windows-latest
+            args: --bundles nsis,msi
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.os }}
+
+      - run: pnpm install --frozen-lockfile
+
+      # Builds and uploads the installers into the tag's draft release.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/client
+          args: ${{ matrix.args }}
+          tagName: ${{ github.ref_name }}
+          releaseName: Platlot ${{ github.ref_name }}
+          releaseBody: |
+            Unsigned builds.
+            - macOS: on first launch right-click Platlot.app → Open (or `xattr -cr /Applications/Platlot.app`).
+            - Windows: SmartScreen → More info → Run anyway.
+          releaseDraft: true
+
+  publish:
+    name: Publish, keep only this release
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish ${{ github.ref_name }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+      - name: Delete older releases (tags are kept)
+        run: |
+          gh release list --limit 1000 --json tagName --jq '.[].tagName' \
+            | grep -vxF "$GITHUB_REF_NAME" \
+            | while read -r old; do echo "deleting release $old"; gh release delete "$old" --yes; done

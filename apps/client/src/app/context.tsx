@@ -9,6 +9,7 @@ import { bootstrap, type DeviceInfo } from "@/db/database";
 import { HlcClock } from "@/db/hlc";
 import { loadRefs, type RefIndex } from "@/db/refs";
 import { Repository } from "@/db/repository";
+import { bootStep } from "@/lib/desktop-log";
 
 export interface AppServices {
   db: PGlite;
@@ -34,8 +35,11 @@ type Core = Omit<AppServices, "revision" | "pending" | "notifyChanged">;
 
 async function open(): Promise<Core> {
   // IndexedDB storage works in every browser engine, including Safari/WebKit.
+  bootStep("opening database");
   const db = await PGlite.create("idb://platlot");
+  bootStep("database open; checking schema");
   const device = await bootstrap(db, { schema: schemaSql, seed: seedSql });
+  bootStep("schema ready");
   const repo = new Repository(db, device.workspaceId, new HlcClock(device.nodeId));
   return { db, device, repo, refs: await loadRefs(db), blobs: new BlobStore(db, indexedDbBytes()) };
 }
@@ -47,7 +51,16 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
-    open().then(setCore, (e: unknown) => setError(e instanceof Error ? e : new Error(String(e))));
+    open().then(
+      (c) => {
+        bootStep("ready");
+        setCore(c);
+      },
+      (e: unknown) => {
+        console.error("startup failed", e);
+        setError(e instanceof Error ? e : new Error(String(e)));
+      },
+    );
     if (navigator.storage?.persist) void navigator.storage.persist();
   }, []);
 

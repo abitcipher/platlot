@@ -1,3 +1,4 @@
+import { bootStep } from "./lib/desktop-log";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { useTranslation } from "react-i18next";
@@ -30,6 +31,7 @@ function Splash({ error }: { error: Error | null }) {
   );
 }
 
+bootStep("render");
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <TooltipProvider>

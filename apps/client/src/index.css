@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@svar-ui/react-grid/all.css";
+@import "./assets/wx-icons/wx-icons.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -243,7 +243,7 @@ export function ParcelGrid(props: ParcelGridProps) {
   const twoRows = Boolean(grid.groups?.length);
 
   return (
-    <Theme>
+    <Theme fonts={false}>
       <div
         className="h-full"
         onContextMenuCapture={(e) => {
