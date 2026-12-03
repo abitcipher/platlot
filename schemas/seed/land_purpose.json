@@ -1,0 +1,1194 @@
+{
+  "entity": "land_purpose",
+  "rows": [
+    {
+      "id": "01",
+      "parent_id": null,
+      "level": "section",
+      "sort": 0,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Землі сільськогосподарського призначення",
+        "en": "Agricultural land"
+      }
+    },
+    {
+      "id": "01.01",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 1,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для ведення товарного сільськогосподарського виробництва"
+      }
+    },
+    {
+      "id": "01.02",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 2,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для ведення фермерського господарства"
+      }
+    },
+    {
+      "id": "01.03",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 3,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для ведення особистого селянського господарства"
+      }
+    },
+    {
+      "id": "01.04",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 4,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для ведення підсобного сільського господарства"
+      }
+    },
+    {
+      "id": "01.05",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 5,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для індивідуального садівництва"
+      }
+    },
+    {
+      "id": "01.06",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 6,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для колективного садівництва"
+      }
+    },
+    {
+      "id": "01.07",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 7,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для городництва"
+      }
+    },
+    {
+      "id": "01.08",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 8,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для сінокосіння і випасання худоби"
+      }
+    },
+    {
+      "id": "01.09",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 9,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для дослідних і навчальних цілей"
+      }
+    },
+    {
+      "id": "01.10",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 10,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для пропаганди передового досвіду ведення сільського господарства"
+      }
+    },
+    {
+      "id": "01.11",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 11,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для надання послуг у сільському господарстві"
+      }
+    },
+    {
+      "id": "01.12",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 12,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для розміщення інфраструктури оптових ринків сільськогосподарської продукції"
+      }
+    },
+    {
+      "id": "01.13",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 13,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для іншого сільськогосподарського призначення"
+      }
+    },
+    {
+      "id": "01.14",
+      "parent_id": "01",
+      "level": "type",
+      "sort": 14,
+      "land_category_id": "agricultural",
+      "name": {
+        "uk": "Для цілей підрозділів 01.01-01.13 та для збереження та використання земель природно-заповідного фонду"
+      }
+    },
+    {
+      "id": "02",
+      "parent_id": null,
+      "level": "section",
+      "sort": 15,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Землі житлової забудови",
+        "en": "Residential development land"
+      }
+    },
+    {
+      "id": "02.01",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 16,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва і обслуговування житлового будинку, господарських будівель і споруд (присадибна ділянка)"
+      }
+    },
+    {
+      "id": "02.02",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 17,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для колективного житлового будівництва"
+      }
+    },
+    {
+      "id": "02.03",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 18,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва і обслуговування багатоквартирного житлового будинку"
+      }
+    },
+    {
+      "id": "02.04",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 19,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва і обслуговування будівель тимчасового проживання"
+      }
+    },
+    {
+      "id": "02.05",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 20,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва індивідуальних гаражів"
+      }
+    },
+    {
+      "id": "02.06",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 21,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для колективного гаражного будівництва"
+      }
+    },
+    {
+      "id": "02.07",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 22,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для іншої житлової забудови"
+      }
+    },
+    {
+      "id": "02.08",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 23,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для цілей підрозділів 02.01-02.07 та для збереження та використання земель природно-заповідного фонду"
+      }
+    },
+    {
+      "id": "02.09",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 24,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва і обслуговування паркінгів та автостоянок на землях житлової та громадської забудови"
+      }
+    },
+    {
+      "id": "02.10",
+      "parent_id": "02",
+      "level": "type",
+      "sort": 25,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва і обслуговування багатоквартирного житлового будинку з об'єктами торгово-розважальної та ринкової інфраструктури"
+      }
+    },
+    {
+      "id": "03",
+      "parent_id": null,
+      "level": "section",
+      "sort": 26,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Землі громадської забудови",
+        "en": "Public development land"
+      }
+    },
+    {
+      "id": "03.01",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 27,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель органів державної влади та місцевого самоврядування"
+      }
+    },
+    {
+      "id": "03.02",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 28,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель закладів освіти"
+      }
+    },
+    {
+      "id": "03.03",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 29,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель закладів охорони здоров'я та соціальної допомоги"
+      }
+    },
+    {
+      "id": "03.04",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 30,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель громадських та релігійних організацій"
+      }
+    },
+    {
+      "id": "03.05",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 31,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель закладів культурно-просвітницького обслуговування"
+      }
+    },
+    {
+      "id": "03.06",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 32,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель екстериторіальних організацій та органів"
+      }
+    },
+    {
+      "id": "03.07",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 33,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель торгівлі"
+      }
+    },
+    {
+      "id": "03.08",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 34,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування об'єктів туристичної інфраструктури та закладів громадського харчування"
+      }
+    },
+    {
+      "id": "03.09",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 35,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель кредитно-фінансових установ"
+      }
+    },
+    {
+      "id": "03.10",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 36,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування адміністративно-побутових будівель, офісних будівель компаній"
+      }
+    },
+    {
+      "id": "03.11",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 37,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель і споруд закладів науки"
+      }
+    },
+    {
+      "id": "03.12",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 38,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель закладів комунального обслуговування"
+      }
+    },
+    {
+      "id": "03.13",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 39,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування будівель закладів побутового обслуговування"
+      }
+    },
+    {
+      "id": "03.14",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 40,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для розміщення та постійної діяльності органів і підрозділів ДСНС"
+      }
+    },
+    {
+      "id": "03.15",
+      "parent_id": "03",
+      "level": "type",
+      "sort": 41,
+      "land_category_id": "residential_public",
+      "name": {
+        "uk": "Для будівництва та обслуговування інших будівель громадської забудови"
+      }
+    },
+    {
+      "id": "04",
+      "parent_id": null,
+      "level": "section",
+      "sort": 42,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Землі природно-заповідного фонду",
+        "en": "Nature reserve fund land"
+      }
+    },
+    {
+      "id": "04.01",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 43,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання природних заповідників"
+      }
+    },
+    {
+      "id": "04.02",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 44,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання біосферних заповідників"
+      }
+    },
+    {
+      "id": "04.03",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 45,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання національних природних парків"
+      }
+    },
+    {
+      "id": "04.04",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 46,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання регіональних ландшафтних парків"
+      }
+    },
+    {
+      "id": "04.05",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 47,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання заказників"
+      }
+    },
+    {
+      "id": "04.06",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 48,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання пам'яток природи"
+      }
+    },
+    {
+      "id": "04.07",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 49,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання заповідних урочищ"
+      }
+    },
+    {
+      "id": "04.08",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 50,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання ботанічних садів"
+      }
+    },
+    {
+      "id": "04.09",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 51,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання дендрологічних парків"
+      }
+    },
+    {
+      "id": "04.10",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 52,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання зоологічних парків"
+      }
+    },
+    {
+      "id": "04.11",
+      "parent_id": "04",
+      "level": "type",
+      "sort": 53,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для збереження та використання парків-пам'яток садово-паркового мистецтва"
+      }
+    },
+    {
+      "id": "05",
+      "parent_id": null,
+      "level": "section",
+      "sort": 54,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Землі іншого природоохоронного призначення",
+        "en": "Other environmental protection land"
+      }
+    },
+    {
+      "id": "05.01",
+      "parent_id": "05",
+      "level": "type",
+      "sort": 55,
+      "land_category_id": "nature_protection",
+      "name": {
+        "uk": "Для іншого природоохоронного призначення"
+      }
+    },
+    {
+      "id": "06",
+      "parent_id": null,
+      "level": "section",
+      "sort": 56,
+      "land_category_id": "health",
+      "name": {
+        "uk": "Землі оздоровчого призначення",
+        "en": "Health-improvement land"
+      }
+    },
+    {
+      "id": "06.01",
+      "parent_id": "06",
+      "level": "type",
+      "sort": 57,
+      "land_category_id": "health",
+      "name": {
+        "uk": "Для будівництва і обслуговування санаторно-оздоровчих закладів"
+      }
+    },
+    {
+      "id": "06.02",
+      "parent_id": "06",
+      "level": "type",
+      "sort": 58,
+      "land_category_id": "health",
+      "name": {
+        "uk": "Для інших оздоровчих цілей"
+      }
+    },
+    {
+      "id": "07",
+      "parent_id": null,
+      "level": "section",
+      "sort": 59,
+      "land_category_id": "recreational",
+      "name": {
+        "uk": "Землі рекреаційного призначення",
+        "en": "Recreational land"
+      }
+    },
+    {
+      "id": "07.01",
+      "parent_id": "07",
+      "level": "type",
+      "sort": 60,
+      "land_category_id": "recreational",
+      "name": {
+        "uk": "Для будівництва та обслуговування об'єктів рекреаційного призначення"
+      }
+    },
+    {
+      "id": "07.02",
+      "parent_id": "07",
+      "level": "type",
+      "sort": 61,
+      "land_category_id": "recreational",
+      "name": {
+        "uk": "Для будівництва та обслуговування об'єктів фізичної культури і спорту"
+      }
+    },
+    {
+      "id": "07.03",
+      "parent_id": "07",
+      "level": "type",
+      "sort": 62,
+      "land_category_id": "recreational",
+      "name": {
+        "uk": "Для індивідуального дачного будівництва"
+      }
+    },
+    {
+      "id": "07.04",
+      "parent_id": "07",
+      "level": "type",
+      "sort": 63,
+      "land_category_id": "recreational",
+      "name": {
+        "uk": "Для колективного дачного будівництва"
+      }
+    },
+    {
+      "id": "08",
+      "parent_id": null,
+      "level": "section",
+      "sort": 64,
+      "land_category_id": "historical_cultural",
+      "name": {
+        "uk": "Землі історико-культурного призначення",
+        "en": "Historical and cultural land"
+      }
+    },
+    {
+      "id": "08.01",
+      "parent_id": "08",
+      "level": "type",
+      "sort": 65,
+      "land_category_id": "historical_cultural",
+      "name": {
+        "uk": "Для забезпечення охорони об'єктів культурної спадщини"
+      }
+    },
+    {
+      "id": "08.02",
+      "parent_id": "08",
+      "level": "type",
+      "sort": 66,
+      "land_category_id": "historical_cultural",
+      "name": {
+        "uk": "Для розміщення та обслуговування музейних закладів"
+      }
+    },
+    {
+      "id": "08.03",
+      "parent_id": "08",
+      "level": "type",
+      "sort": 67,
+      "land_category_id": "historical_cultural",
+      "name": {
+        "uk": "Для іншого історико-культурного призначення"
+      }
+    },
+    {
+      "id": "09",
+      "parent_id": null,
+      "level": "section",
+      "sort": 68,
+      "land_category_id": "forestry",
+      "name": {
+        "uk": "Землі лісогосподарського призначення",
+        "en": "Forestry land"
+      }
+    },
+    {
+      "id": "09.01",
+      "parent_id": "09",
+      "level": "type",
+      "sort": 69,
+      "land_category_id": "forestry",
+      "name": {
+        "uk": "Для ведення лісового господарства і пов'язаних з ним послуг"
+      }
+    },
+    {
+      "id": "09.02",
+      "parent_id": "09",
+      "level": "type",
+      "sort": 70,
+      "land_category_id": "forestry",
+      "name": {
+        "uk": "Для іншого лісогосподарського призначення"
+      }
+    },
+    {
+      "id": "10",
+      "parent_id": null,
+      "level": "section",
+      "sort": 71,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Землі водного фонду",
+        "en": "Water fund land"
+      }
+    },
+    {
+      "id": "10.01",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 72,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для експлуатації та догляду за водними об'єктами"
+      }
+    },
+    {
+      "id": "10.02",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 73,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для облаштування та догляду за прибережними захисними смугами"
+      }
+    },
+    {
+      "id": "10.03",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 74,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для експлуатації та догляду за смугами відведення"
+      }
+    },
+    {
+      "id": "10.04",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 75,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для експлуатації та догляду за гідротехнічними, іншими водогосподарськими спорудами і каналами"
+      }
+    },
+    {
+      "id": "10.05",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 76,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для сінокосіння"
+      }
+    },
+    {
+      "id": "10.06",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 77,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для випасання худоби"
+      }
+    },
+    {
+      "id": "10.07",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 78,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для рибогосподарських потреб"
+      }
+    },
+    {
+      "id": "10.08",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 79,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для культурно-оздоровчих потреб, рекреаційних, спортивних і туристичних цілей"
+      }
+    },
+    {
+      "id": "10.09",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 80,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для проведення науково-дослідних робіт"
+      }
+    },
+    {
+      "id": "10.10",
+      "parent_id": "10",
+      "level": "type",
+      "sort": 81,
+      "land_category_id": "water_fund",
+      "name": {
+        "uk": "Для будівництва та експлуатації гідротехнічних, гідрометричних та лінійних споруд"
+      }
+    },
+    {
+      "id": "11",
+      "parent_id": null,
+      "level": "section",
+      "sort": 82,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Землі промисловості",
+        "en": "Industrial land"
+      }
+    },
+    {
+      "id": "11.01",
+      "parent_id": "11",
+      "level": "type",
+      "sort": 83,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації основних, підсобних і допоміжних будівель та споруд підприємствами, що пов'язані з користуванням надрами"
+      }
+    },
+    {
+      "id": "11.02",
+      "parent_id": "11",
+      "level": "type",
+      "sort": 84,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації основних, підсобних і допоміжних будівель та споруд підприємств переробної, машинобудівної та іншої промисловості"
+      }
+    },
+    {
+      "id": "11.03",
+      "parent_id": "11",
+      "level": "type",
+      "sort": 85,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації основних, підсобних і допоміжних будівель та споруд будівельних організацій та підприємств"
+      }
+    },
+    {
+      "id": "11.04",
+      "parent_id": "11",
+      "level": "type",
+      "sort": 86,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації основних, підсобних і допоміжних будівель та споруд технічної інфраструктури"
+      }
+    },
+    {
+      "id": "12",
+      "parent_id": null,
+      "level": "section",
+      "sort": 87,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Землі транспорту",
+        "en": "Transport land"
+      }
+    },
+    {
+      "id": "12.01",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 88,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації будівель і споруд залізничного транспорту"
+      }
+    },
+    {
+      "id": "12.02",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 89,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації будівель і споруд морського транспорту"
+      }
+    },
+    {
+      "id": "12.03",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 90,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації будівель і споруд річкового транспорту"
+      }
+    },
+    {
+      "id": "12.04",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 91,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації будівель і споруд автомобільного транспорту та дорожнього господарства"
+      }
+    },
+    {
+      "id": "12.05",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 92,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації будівель і споруд авіаційного транспорту"
+      }
+    },
+    {
+      "id": "12.06",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 93,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації об'єктів трубопровідного транспорту"
+      }
+    },
+    {
+      "id": "12.07",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 94,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації будівель і споруд міського електротранспорту"
+      }
+    },
+    {
+      "id": "12.08",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 95,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації будівель і споруд додаткових транспортних послуг та допоміжних операцій"
+      }
+    },
+    {
+      "id": "12.09",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 96,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації будівель і споруд іншого транспорту"
+      }
+    },
+    {
+      "id": "12.10",
+      "parent_id": "12",
+      "level": "type",
+      "sort": 97,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації об'єктів дорожнього сервісу"
+      }
+    },
+    {
+      "id": "13",
+      "parent_id": null,
+      "level": "section",
+      "sort": 98,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Землі електронних комунікацій",
+        "en": "Electronic communications land"
+      }
+    },
+    {
+      "id": "13.01",
+      "parent_id": "13",
+      "level": "type",
+      "sort": 99,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації об'єктів і споруд електронних комунікацій"
+      }
+    },
+    {
+      "id": "13.02",
+      "parent_id": "13",
+      "level": "type",
+      "sort": 100,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та експлуатації будівель та споруд об'єктів поштового зв'язку"
+      }
+    },
+    {
+      "id": "14",
+      "parent_id": null,
+      "level": "section",
+      "sort": 101,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Землі енергетики",
+        "en": "Energy land"
+      }
+    },
+    {
+      "id": "14.01",
+      "parent_id": "14",
+      "level": "type",
+      "sort": 102,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення, будівництва, експлуатації та обслуговування будівель і споруд об'єктів енергогенеруючих підприємств, установ і організацій"
+      }
+    },
+    {
+      "id": "14.02",
+      "parent_id": "14",
+      "level": "type",
+      "sort": 103,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення, будівництва, експлуатації та обслуговування будівель і споруд об'єктів передачі електричної та теплової енергії"
+      }
+    },
+    {
+      "id": "15",
+      "parent_id": null,
+      "level": "section",
+      "sort": 104,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Землі оборони",
+        "en": "Defence land"
+      }
+    },
+    {
+      "id": "15.01",
+      "parent_id": "15",
+      "level": "type",
+      "sort": 105,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та постійної діяльності Збройних Сил України"
+      }
+    },
+    {
+      "id": "15.02",
+      "parent_id": "15",
+      "level": "type",
+      "sort": 106,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та постійної діяльності інших військових формувань"
+      }
+    },
+    {
+      "id": "15.03",
+      "parent_id": "15",
+      "level": "type",
+      "sort": 107,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та постійної діяльності Державної прикордонної служби України"
+      }
+    },
+    {
+      "id": "15.04",
+      "parent_id": "15",
+      "level": "type",
+      "sort": 108,
+      "land_category_id": "industry_transport",
+      "name": {
+        "uk": "Для розміщення та постійної діяльності Служби безпеки України"
+      }
+    },
+    {
+      "id": "16",
+      "parent_id": null,
+      "level": "section",
+      "sort": 109,
+      "land_category_id": null,
+      "name": {
+        "uk": "Землі запасу, резервного фонду та загального користування",
+        "en": "Reserve land"
+      }
+    },
+    {
+      "id": "16.00",
+      "parent_id": "16",
+      "level": "type",
+      "sort": 110,
+      "land_category_id": null,
+      "name": {
+        "uk": "Землі запасу (земельні ділянки кожної категорії земель, які не надані у власність або користування громадянам чи юридичним особам)"
+      }
+    },
+    {
+      "id": "17",
+      "parent_id": null,
+      "level": "section",
+      "sort": 111,
+      "land_category_id": null,
+      "name": {
+        "uk": "Землі загального користування",
+        "en": "Public use land"
+      }
+    },
+    {
+      "id": "17.00",
+      "parent_id": "17",
+      "level": "type",
+      "sort": 112,
+      "land_category_id": null,
+      "name": {
+        "uk": "Землі загального користування (землі будь-якої категорії, які використовуються як майдани, вулиці, проїзди, шляхи, громадські пасовища, сіножаті, набережні, пляжі, парки, зелені зони, сквери, бульвари, водні об'єкти загального користування)"
+      }
+    },
+    {
+      "id": "18",
+      "parent_id": null,
+      "level": "section",
+      "sort": 113,
+      "land_category_id": null,
+      "name": {
+        "uk": "Землі загального користування (кладовища, крематорії)",
+        "en": "Public use land (cemeteries, crematoria)"
+      }
+    },
+    {
+      "id": "18.00",
+      "parent_id": "18",
+      "level": "type",
+      "sort": 114,
+      "land_category_id": null,
+      "name": {
+        "uk": "Землі загального користування, що використовуються як кладовища, крематорії та інші об'єкти поховання"
+      }
+    },
+    {
+      "id": "19",
+      "parent_id": null,
+      "level": "section",
+      "sort": 115,
+      "land_category_id": null,
+      "name": {
+        "uk": "Землі для цілей підрозділів 16.00-18.00",
+        "en": "Land for the purposes of sections 16.00–18.00"
+      }
+    },
+    {
+      "id": "19.00",
+      "parent_id": "19",
+      "level": "type",
+      "sort": 116,
+      "land_category_id": null,
+      "name": {
+        "uk": "Землі для забезпечення потреб у сфері охорони навколишнього природного середовища"
+      }
+    }
+  ]
+}

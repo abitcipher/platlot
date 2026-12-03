@@ -1,0 +1,85 @@
+{
+  "$comment": "JSON Forms UI schema for the parcel editor. Labels come from i18n keys field.parcel.<property>; custom widgets are selected by options.widget.",
+  "type": "Categorization",
+  "elements": [
+    {
+      "type": "Category",
+      "i18n": "section.parcel.location",
+      "elements": [
+        {
+          "type": "Control",
+          "scope": "#/properties/admin_unit_id",
+          "options": {
+            "widget": "ref-cascade",
+            "ref": "admin_unit",
+            "levels": [["city", "raion"], ["city_district", "hromada"], ["settlement"]],
+            "allowCustom": { "property": "settlement_custom", "atLevel": "settlement" }
+          }
+        },
+        {
+          "type": "HorizontalLayout",
+          "elements": [
+            { "type": "Control", "scope": "#/properties/cadastre_number", "options": { "widget": "masked", "mask": "0000000000:00:000:0000" } },
+            { "type": "Control", "scope": "#/properties/area_ha", "options": { "widget": "decimal", "unitI18n": "unit.ha" } }
+          ]
+        },
+        { "type": "Control", "scope": "#/properties/map_url" }
+      ]
+    },
+    {
+      "type": "Category",
+      "i18n": "section.parcel.legal",
+      "elements": [
+        {
+          "type": "HorizontalLayout",
+          "elements": [
+            { "type": "Control", "scope": "#/properties/ownership_form_id", "options": { "widget": "ref-select", "ref": "ownership_form" } },
+            { "type": "Control", "scope": "#/properties/land_category_id", "options": { "widget": "ref-select", "ref": "land_category" } }
+          ]
+        },
+        {
+          "type": "Control",
+          "scope": "#/properties/purpose_id",
+          "options": { "widget": "ref-tree-select", "ref": "land_purpose", "selectable": ["type"], "filterBy": { "land_category_id": "#/properties/land_category_id" } }
+        },
+        { "type": "Control", "scope": "#/properties/purpose_change_planned" },
+        {
+          "type": "Control",
+          "scope": "#/properties/target_purpose_id",
+          "options": { "widget": "ref-tree-select", "ref": "land_purpose", "selectable": ["type"] },
+          "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/purpose_change_planned", "schema": { "const": true } } }
+        }
+      ]
+    },
+    {
+      "type": "Category",
+      "i18n": "section.parcel.owner_price",
+      "elements": [
+        {
+          "type": "HorizontalLayout",
+          "elements": [
+            { "type": "Control", "scope": "#/properties/owner_name" },
+            { "type": "Control", "scope": "#/properties/owner_phone", "options": { "widget": "phone" } }
+          ]
+        },
+        {
+          "type": "HorizontalLayout",
+          "elements": [
+            { "type": "Control", "scope": "#/properties/currency" },
+            { "type": "Control", "scope": "#/properties/price_per_sotka", "options": { "widget": "money", "linked": { "with": "price_total", "via": "area_ha", "factor": 100 } } },
+            { "type": "Control", "scope": "#/properties/price_total", "options": { "widget": "money" } }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Category",
+      "i18n": "section.parcel.notes",
+      "elements": [
+        { "type": "Control", "scope": "#/properties/description", "options": { "multi": true } },
+        { "type": "Control", "scope": "#/properties/internal_comment", "options": { "multi": true } },
+        { "type": "Control", "scope": "#/properties/photos", "options": { "widget": "blob-gallery" } }
+      ]
+    }
+  ]
+}

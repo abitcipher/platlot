@@ -1,0 +1,37 @@
+{
+  "entity": "ownership_form",
+  "rows": [
+    {
+      "id": "private",
+      "sort": 0,
+      "name": {
+        "uk": "Приватна власність",
+        "en": "Private property"
+      }
+    },
+    {
+      "id": "communal",
+      "sort": 1,
+      "name": {
+        "uk": "Комунальна власність",
+        "en": "Communal property"
+      }
+    },
+    {
+      "id": "state",
+      "sort": 2,
+      "name": {
+        "uk": "Державна власність",
+        "en": "State property"
+      }
+    },
+    {
+      "id": "collective",
+      "sort": 3,
+      "name": {
+        "uk": "Колективна власність",
+        "en": "Collective property"
+      }
+    }
+  ]
+}

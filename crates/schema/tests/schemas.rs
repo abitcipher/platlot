@@ -1,0 +1,132 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use platlot_schema::{Registry, Validators};
+use serde_json::{Value, json};
+
+fn schemas_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schemas")
+}
+
+fn valid_parcel() -> Value {
+    json!({
+        "id": "0193a1b2-0000-7000-8000-000000000001",
+        "admin_unit_id": "0193a1b2-0000-7000-8000-000000000002",
+        "cadastre_number": "3221289000:04:006:0007",
+        "area_ha": 1.5067,
+        "ownership_form_id": "private",
+        "land_category_id": "agricultural",
+        "purpose_id": "01.01",
+        "owner_name": "Test Owner",
+        "currency": "USD",
+        "photos": []
+    })
+}
+
+#[test]
+fn project_schemas_load_in_dependency_order() {
+    let registry = Registry::load(&schemas_root()).unwrap();
+    let names: Vec<&str> = registry.entities.iter().map(|e| e.spec.name.as_str()).collect();
+    let pos = |n: &str| names.iter().position(|x| *x == n).unwrap();
+    assert!(pos("land_category") < pos("land_purpose"));
+    assert!(pos("land_purpose") < pos("parcel"));
+    assert!(pos("admin_unit") < pos("parcel"));
+}
+
+#[test]
+fn generated_files_are_up_to_date() {
+    let root = schemas_root();
+    for file in platlot_schema::generate(&root).unwrap() {
+        let path = root.join("../generated").join(&file.path);
+        let on_disk = fs::read_to_string(&path).unwrap_or_default();
+        assert!(
+            on_disk == file.content,
+            "{} is stale; run `cargo run -p platlot-schema -- generate`",
+            path.display()
+        );
+    }
+}
+
+#[test]
+fn validator_accepts_a_valid_parcel() {
+    let registry = Registry::load(&schemas_root()).unwrap();
+    let validators = Validators::new(&registry).unwrap();
+    assert_eq!(validators.validate("parcel", &valid_parcel()).unwrap(), vec![]);
+}
+
+#[test]
+fn validator_rejects_bad_values_and_unknown_fields() {
+    let registry = Registry::load(&schemas_root()).unwrap();
+    let validators = Validators::new(&registry).unwrap();
+    let cases = [
+        ("cadastre_number", json!("3221289000-04-006-0007"), "/cadastre_number"),
+        ("area_ha", json!(0), "/area_ha"),
+        ("currency", json!("GBP"), "/currency"),
+        ("admin_unit_id", json!("not-a-uuid"), "/admin_unit_id"),
+        ("owner_name", json!(""), "/owner_name"),
+        ("injected", json!(1), ""),
+    ];
+    for (field, value, path) in cases {
+        let mut row = valid_parcel();
+        row[field] = value;
+        let violations = validators.validate("parcel", &row).unwrap();
+        assert!(
+            violations.iter().any(|v| v.path == path),
+            "{field}: expected a violation at {path:?}, got {violations:?}"
+        );
+    }
+}
+
+/// Writes a one-entity schema set into a temp dir and tries to load it.
+fn load_with(entity: Value) -> anyhow::Result<Registry> {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("platlot-schema-test-{}-{n}", std::process::id()));
+    let refs = dir.join("refs");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&refs).unwrap();
+    fs::write(refs.join("thing.schema.json"), entity.to_string()).unwrap();
+    let result = Registry::load(&dir);
+    fs::remove_dir_all(&dir).unwrap();
+    result
+}
+
+fn thing(properties: Value) -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "x-entity": {
+            "name": "thing", "table": "ref_thing", "kind": "reference", "display": "id",
+            "sync": { "direction": "pull", "scope": "global", "conflict": "server_wins" }
+        },
+        "properties": properties
+    })
+}
+
+#[test]
+fn registry_rejects_unknown_reference_targets() {
+    let err = load_with(thing(json!({
+        "id": { "type": "string" },
+        "other_id": { "type": "string", "x-ref": "missing" }
+    })))
+    .unwrap_err();
+    assert!(format!("{err:#}").contains("unknown entity missing"), "{err:#}");
+}
+
+#[test]
+fn registry_rejects_reference_data_that_syncs_both_ways() {
+    let mut schema = thing(json!({ "id": { "type": "string" } }));
+    schema["x-entity"]["sync"]["direction"] = json!("both");
+    let err = load_with(schema).unwrap_err();
+    assert!(format!("{err:#}").contains("cannot sync both ways"), "{err:#}");
+}
+
+#[test]
+fn registry_requires_closed_schemas() {
+    let mut schema = thing(json!({ "id": { "type": "string" } }));
+    schema.as_object_mut().unwrap().remove("additionalProperties");
+    let err = load_with(schema).unwrap_err();
+    assert!(format!("{err:#}").contains("additionalProperties"), "{err:#}");
+}

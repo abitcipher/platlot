@@ -1,0 +1,18 @@
+# Rust
+/target/
+# Node
+node_modules/
+dist/
+.vite/
+# Env / secrets
+.env
+deploy/.env
+*.pem
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+# Tauri
+apps/client/src-tauri/target/
+apps/client/src-tauri/gen/

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "platlot:refs/land_category",
+  "title": "Land category",
+  "type": "object",
+  "x-entity": {
+    "name": "land_category",
+    "table": "ref_land_category",
+    "kind": "reference",
+    "sync": { "direction": "pull", "scope": "global", "conflict": "server_wins" },
+    "softDelete": true,
+    "display": "name",
+    "order": ["sort"]
+  },
+  "required": ["id", "name", "sort"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z_]+$" },
+    "name": { "$ref": "#/$defs/i18n" },
+    "sort": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "x-i18n": true,
+      "required": ["uk"],
+      "propertyNames": { "pattern": "^[a-z]{2}$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

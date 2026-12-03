@@ -1,0 +1,25 @@
+{
+  "$comment": "Column set for the SVAR DataGrid. 'path' walks references (admin_unit_id.parent_id = hromada). Filters are rendered by SVAR Filter from 'filter'.",
+  "entity": "parcel",
+  "defaultSort": [{ "field": "created_at", "dir": "desc" }],
+  "search": ["owner_name", "cadastre_number", "settlement_custom", "description", "admin_unit_id.name"],
+  "columns": [
+    { "id": "raion", "path": "admin_unit_id.parent_id.parent_id", "i18n": "column.raion", "width": 150, "sort": true, "filter": "ref" },
+    { "id": "hromada", "path": "admin_unit_id.parent_id", "i18n": "column.hromada", "width": 170, "sort": true, "filter": "ref" },
+    { "id": "settlement", "path": "admin_unit_id", "fallback": "settlement_custom", "i18n": "column.settlement", "width": 160, "sort": true },
+    { "id": "cadastre_number", "width": 200, "sort": true, "copy": true, "mono": true },
+    { "id": "area_ha", "width": 100, "sort": true, "align": "right", "filter": "range", "total": "sum" },
+    { "id": "ownership_form_id", "width": 140, "sort": true, "filter": "ref", "as": "badge" },
+    { "id": "land_category_id", "width": 200, "sort": true, "filter": "ref", "hidden": true },
+    { "id": "purpose_id", "width": 260, "sort": true, "filter": "ref", "show": "code+name" },
+    { "id": "purpose_change_planned", "width": 120, "filter": "boolean", "as": "badge" },
+    { "id": "owner_name", "width": 180, "sort": true },
+    { "id": "owner_phone", "width": 150, "as": "phone" },
+    { "id": "price_per_sotka", "width": 120, "sort": true, "align": "right", "filter": "range", "as": "money", "total": "avg" },
+    { "id": "price_total", "width": 140, "sort": true, "align": "right", "filter": "range", "as": "money", "total": "sum" },
+    { "id": "map_url", "width": 90, "as": "link" },
+    { "id": "photos", "width": 80, "as": "blob-count" }
+  ],
+  "rowActions": ["edit", "pdf", "delete"],
+  "selection": "multi"
+}

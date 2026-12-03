@@ -1,0 +1,77 @@
+{
+  "entity": "land_category",
+  "rows": [
+    {
+      "id": "agricultural",
+      "sort": 0,
+      "name": {
+        "uk": "Землі сільськогосподарського призначення",
+        "en": "Agricultural land"
+      }
+    },
+    {
+      "id": "residential_public",
+      "sort": 1,
+      "name": {
+        "uk": "Землі житлової та громадської забудови",
+        "en": "Residential and public development land"
+      }
+    },
+    {
+      "id": "nature_protection",
+      "sort": 2,
+      "name": {
+        "uk": "Землі природно-заповідного та іншого природоохоронного призначення",
+        "en": "Nature reserve and other environmental protection land"
+      }
+    },
+    {
+      "id": "health",
+      "sort": 3,
+      "name": {
+        "uk": "Землі оздоровчого призначення",
+        "en": "Health-improvement land"
+      }
+    },
+    {
+      "id": "recreational",
+      "sort": 4,
+      "name": {
+        "uk": "Землі рекреаційного призначення",
+        "en": "Recreational land"
+      }
+    },
+    {
+      "id": "historical_cultural",
+      "sort": 5,
+      "name": {
+        "uk": "Землі історико-культурного призначення",
+        "en": "Historical and cultural land"
+      }
+    },
+    {
+      "id": "forestry",
+      "sort": 6,
+      "name": {
+        "uk": "Землі лісогосподарського призначення",
+        "en": "Forestry land"
+      }
+    },
+    {
+      "id": "water_fund",
+      "sort": 7,
+      "name": {
+        "uk": "Землі водного фонду",
+        "en": "Water fund land"
+      }
+    },
+    {
+      "id": "industry_transport",
+      "sort": 8,
+      "name": {
+        "uk": "Землі промисловості, транспорту, електронних комунікацій, енергетики, оборони та іншого призначення",
+        "en": "Industry, transport, electronic communications, energy, defence and other land"
+      }
+    }
+  ]
+}

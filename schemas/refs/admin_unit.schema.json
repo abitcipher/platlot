@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "platlot:refs/admin_unit",
+  "title": "Administrative-territorial unit",
+  "description": "Hierarchy oblast → raion → hromada → settlement (and Kyiv → city district → settlement). Will be filled from the КАТОТТГ codifier.",
+  "type": "object",
+  "x-entity": {
+    "name": "admin_unit",
+    "table": "ref_admin_unit",
+    "kind": "reference",
+    "sync": { "direction": "pull", "scope": "global", "conflict": "server_wins" },
+    "softDelete": true,
+    "display": "name",
+    "order": ["sort"],
+    "tree": "parent_id"
+  },
+  "required": ["id", "level", "name", "sort"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "code": { "type": ["string", "null"], "pattern": "^UA\\d{17}$", "description": "КАТОТТГ code", "x-index": "unique" },
+    "parent_id": { "type": ["string", "null"], "format": "uuid", "x-ref": "admin_unit", "x-index": true },
+    "level": { "type": "string", "enum": ["oblast", "city", "raion", "city_district", "hromada", "settlement"] },
+    "kind": { "type": ["string", "null"], "enum": ["city", "settlement", "village", null] },
+    "name": { "$ref": "#/$defs/i18n" },
+    "sort": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "x-i18n": true,
+      "required": ["uk"],
+      "propertyNames": { "pattern": "^[a-z]{2}$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

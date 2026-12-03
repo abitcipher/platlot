@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "platlot:refs/ownership_form",
+  "title": "Form of ownership",
+  "type": "object",
+  "x-entity": {
+    "name": "ownership_form",
+    "table": "ref_ownership_form",
+    "kind": "reference",
+    "sync": { "direction": "pull", "scope": "global", "conflict": "server_wins" },
+    "softDelete": true,
+    "display": "name",
+    "order": ["sort"]
+  },
+  "required": ["id", "name", "sort"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z_]+$" },
+    "name": { "$ref": "#/$defs/i18n" },
+    "sort": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "x-i18n": true,
+      "required": ["uk"],
+      "propertyNames": { "pattern": "^[a-z]{2}$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

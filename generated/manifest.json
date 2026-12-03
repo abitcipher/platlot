@@ -1,0 +1,974 @@
+{
+  "version": "f4c5f2f388a1a2fbc433dfa654e254f153298d1f3bcbd3c78d6974d930568313",
+  "entities": [
+    {
+      "name": "admin_unit",
+      "table": "ref_admin_unit",
+      "kind": "reference",
+      "sync": {
+        "direction": "pull",
+        "scope": "global",
+        "conflict": "server_wins"
+      },
+      "softDelete": true,
+      "display": "name",
+      "order": [
+        "sort"
+      ],
+      "tree": "parent_id",
+      "fields": [
+        {
+          "name": "id",
+          "jsonType": "string",
+          "format": "uuid",
+          "sqlType": "uuid",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "code",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": true,
+          "required": false,
+          "index": "unique"
+        },
+        {
+          "name": "parent_id",
+          "jsonType": "string",
+          "format": "uuid",
+          "sqlType": "uuid",
+          "nullable": true,
+          "required": false,
+          "reference": "admin_unit",
+          "index": "plain"
+        },
+        {
+          "name": "level",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true,
+          "enumValues": [
+            "oblast",
+            "city",
+            "raion",
+            "city_district",
+            "hromada",
+            "settlement"
+          ]
+        },
+        {
+          "name": "kind",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": true,
+          "required": false,
+          "enumValues": [
+            "city",
+            "settlement",
+            "village"
+          ]
+        },
+        {
+          "name": "name",
+          "jsonType": "object",
+          "format": null,
+          "sqlType": "jsonb",
+          "nullable": false,
+          "required": true,
+          "i18n": true
+        },
+        {
+          "name": "sort",
+          "jsonType": "integer",
+          "format": null,
+          "sqlType": "bigint",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "systemColumns": [
+        "created_at",
+        "updated_at",
+        "deleted_at",
+        "_rev"
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "platlot:refs/admin_unit",
+        "title": "Administrative-territorial unit",
+        "description": "Hierarchy oblast → raion → hromada → settlement (and Kyiv → city district → settlement). Will be filled from the КАТОТТГ codifier.",
+        "type": "object",
+        "x-entity": {
+          "name": "admin_unit",
+          "table": "ref_admin_unit",
+          "kind": "reference",
+          "sync": {
+            "direction": "pull",
+            "scope": "global",
+            "conflict": "server_wins"
+          },
+          "softDelete": true,
+          "display": "name",
+          "order": [
+            "sort"
+          ],
+          "tree": "parent_id"
+        },
+        "required": [
+          "id",
+          "level",
+          "name",
+          "sort"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^UA\\d{17}$",
+            "description": "КАТОТТГ code",
+            "x-index": "unique"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "x-ref": "admin_unit",
+            "x-index": true
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "oblast",
+              "city",
+              "raion",
+              "city_district",
+              "hromada",
+              "settlement"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "city",
+              "settlement",
+              "village",
+              null
+            ]
+          },
+          "name": {
+            "$ref": "#/$defs/i18n"
+          },
+          "sort": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "$defs": {
+          "i18n": {
+            "type": "object",
+            "x-i18n": true,
+            "required": [
+              "uk"
+            ],
+            "propertyNames": {
+              "pattern": "^[a-z]{2}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "land_category",
+      "table": "ref_land_category",
+      "kind": "reference",
+      "sync": {
+        "direction": "pull",
+        "scope": "global",
+        "conflict": "server_wins"
+      },
+      "softDelete": true,
+      "display": "name",
+      "order": [
+        "sort"
+      ],
+      "tree": null,
+      "fields": [
+        {
+          "name": "id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "name",
+          "jsonType": "object",
+          "format": null,
+          "sqlType": "jsonb",
+          "nullable": false,
+          "required": true,
+          "i18n": true
+        },
+        {
+          "name": "sort",
+          "jsonType": "integer",
+          "format": null,
+          "sqlType": "bigint",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "systemColumns": [
+        "created_at",
+        "updated_at",
+        "deleted_at",
+        "_rev"
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "platlot:refs/land_category",
+        "title": "Land category",
+        "type": "object",
+        "x-entity": {
+          "name": "land_category",
+          "table": "ref_land_category",
+          "kind": "reference",
+          "sync": {
+            "direction": "pull",
+            "scope": "global",
+            "conflict": "server_wins"
+          },
+          "softDelete": true,
+          "display": "name",
+          "order": [
+            "sort"
+          ]
+        },
+        "required": [
+          "id",
+          "name",
+          "sort"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "$ref": "#/$defs/i18n"
+          },
+          "sort": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "$defs": {
+          "i18n": {
+            "type": "object",
+            "x-i18n": true,
+            "required": [
+              "uk"
+            ],
+            "propertyNames": {
+              "pattern": "^[a-z]{2}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ownership_form",
+      "table": "ref_ownership_form",
+      "kind": "reference",
+      "sync": {
+        "direction": "pull",
+        "scope": "global",
+        "conflict": "server_wins"
+      },
+      "softDelete": true,
+      "display": "name",
+      "order": [
+        "sort"
+      ],
+      "tree": null,
+      "fields": [
+        {
+          "name": "id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "name",
+          "jsonType": "object",
+          "format": null,
+          "sqlType": "jsonb",
+          "nullable": false,
+          "required": true,
+          "i18n": true
+        },
+        {
+          "name": "sort",
+          "jsonType": "integer",
+          "format": null,
+          "sqlType": "bigint",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "systemColumns": [
+        "created_at",
+        "updated_at",
+        "deleted_at",
+        "_rev"
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "platlot:refs/ownership_form",
+        "title": "Form of ownership",
+        "type": "object",
+        "x-entity": {
+          "name": "ownership_form",
+          "table": "ref_ownership_form",
+          "kind": "reference",
+          "sync": {
+            "direction": "pull",
+            "scope": "global",
+            "conflict": "server_wins"
+          },
+          "softDelete": true,
+          "display": "name",
+          "order": [
+            "sort"
+          ]
+        },
+        "required": [
+          "id",
+          "name",
+          "sort"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "$ref": "#/$defs/i18n"
+          },
+          "sort": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "$defs": {
+          "i18n": {
+            "type": "object",
+            "x-i18n": true,
+            "required": [
+              "uk"
+            ],
+            "propertyNames": {
+              "pattern": "^[a-z]{2}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "land_purpose",
+      "table": "ref_land_purpose",
+      "kind": "reference",
+      "sync": {
+        "direction": "pull",
+        "scope": "global",
+        "conflict": "server_wins"
+      },
+      "softDelete": true,
+      "display": "name",
+      "order": [
+        "sort"
+      ],
+      "tree": "parent_id",
+      "fields": [
+        {
+          "name": "id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "parent_id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": true,
+          "required": false,
+          "reference": "land_purpose",
+          "index": "plain"
+        },
+        {
+          "name": "level",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true,
+          "enumValues": [
+            "section",
+            "type"
+          ]
+        },
+        {
+          "name": "land_category_id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": true,
+          "required": false,
+          "reference": "land_category"
+        },
+        {
+          "name": "name",
+          "jsonType": "object",
+          "format": null,
+          "sqlType": "jsonb",
+          "nullable": false,
+          "required": true,
+          "i18n": true
+        },
+        {
+          "name": "sort",
+          "jsonType": "integer",
+          "format": null,
+          "sqlType": "bigint",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "systemColumns": [
+        "created_at",
+        "updated_at",
+        "deleted_at",
+        "_rev"
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "platlot:refs/land_purpose",
+        "title": "Land purpose (КВЦПЗ)",
+        "description": "Classifier of land-use purposes: sections (\"01\") and types (\"01.01\").",
+        "type": "object",
+        "x-entity": {
+          "name": "land_purpose",
+          "table": "ref_land_purpose",
+          "kind": "reference",
+          "sync": {
+            "direction": "pull",
+            "scope": "global",
+            "conflict": "server_wins"
+          },
+          "softDelete": true,
+          "display": "name",
+          "order": [
+            "sort"
+          ],
+          "tree": "parent_id"
+        },
+        "required": [
+          "id",
+          "level",
+          "name",
+          "sort"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^\\d{2}(\\.\\d{2})?$"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-ref": "land_purpose",
+            "x-index": true
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "section",
+              "type"
+            ]
+          },
+          "land_category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-ref": "land_category",
+            "description": "Category the section normally belongs to; null = any category"
+          },
+          "name": {
+            "$ref": "#/$defs/i18n"
+          },
+          "sort": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "$defs": {
+          "i18n": {
+            "type": "object",
+            "x-i18n": true,
+            "required": [
+              "uk"
+            ],
+            "propertyNames": {
+              "pattern": "^[a-z]{2}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "parcel",
+      "table": "parcel",
+      "kind": "data",
+      "sync": {
+        "direction": "both",
+        "scope": "workspace",
+        "conflict": "field_lww"
+      },
+      "softDelete": true,
+      "display": "cadastre_number",
+      "order": [
+        "-created_at"
+      ],
+      "tree": null,
+      "fields": [
+        {
+          "name": "id",
+          "jsonType": "string",
+          "format": "uuid",
+          "sqlType": "uuid",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "admin_unit_id",
+          "jsonType": "string",
+          "format": "uuid",
+          "sqlType": "uuid",
+          "nullable": false,
+          "required": true,
+          "reference": "admin_unit",
+          "index": "plain"
+        },
+        {
+          "name": "settlement_custom",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": true,
+          "required": false
+        },
+        {
+          "name": "cadastre_number",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true,
+          "index": "unique"
+        },
+        {
+          "name": "area_ha",
+          "jsonType": "number",
+          "format": null,
+          "sqlType": "numeric(12,4)",
+          "nullable": false,
+          "required": true,
+          "scale": 4
+        },
+        {
+          "name": "ownership_form_id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true,
+          "reference": "ownership_form"
+        },
+        {
+          "name": "land_category_id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true,
+          "reference": "land_category"
+        },
+        {
+          "name": "purpose_id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true,
+          "reference": "land_purpose",
+          "index": "plain"
+        },
+        {
+          "name": "purpose_change_planned",
+          "jsonType": "boolean",
+          "format": null,
+          "sqlType": "boolean",
+          "nullable": false,
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "target_purpose_id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": true,
+          "required": false,
+          "reference": "land_purpose"
+        },
+        {
+          "name": "owner_name",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true,
+          "sensitive": true
+        },
+        {
+          "name": "owner_phone",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": true,
+          "required": false,
+          "sensitive": true
+        },
+        {
+          "name": "currency",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true,
+          "enumValues": [
+            "USD",
+            "EUR",
+            "UAH"
+          ],
+          "default": "USD"
+        },
+        {
+          "name": "price_per_sotka",
+          "jsonType": "number",
+          "format": null,
+          "sqlType": "numeric(14,2)",
+          "nullable": true,
+          "required": false,
+          "scale": 2
+        },
+        {
+          "name": "price_total",
+          "jsonType": "number",
+          "format": null,
+          "sqlType": "numeric(16,2)",
+          "nullable": true,
+          "required": false,
+          "scale": 2
+        },
+        {
+          "name": "map_url",
+          "jsonType": "string",
+          "format": "uri",
+          "sqlType": "text",
+          "nullable": true,
+          "required": false
+        },
+        {
+          "name": "description",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": true,
+          "required": false
+        },
+        {
+          "name": "internal_comment",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": true,
+          "required": false,
+          "sensitive": true
+        },
+        {
+          "name": "photos",
+          "jsonType": "array",
+          "format": null,
+          "sqlType": "jsonb",
+          "nullable": false,
+          "required": false,
+          "blob": {
+            "accept": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "maxBytes": 20971520
+          },
+          "default": []
+        }
+      ],
+      "systemColumns": [
+        "workspace_id",
+        "created_at",
+        "updated_at",
+        "deleted_at",
+        "_rev",
+        "_hlc"
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "platlot:entities/parcel",
+        "title": "Land parcel",
+        "type": "object",
+        "x-entity": {
+          "name": "parcel",
+          "table": "parcel",
+          "kind": "data",
+          "sync": {
+            "direction": "both",
+            "scope": "workspace",
+            "conflict": "field_lww"
+          },
+          "softDelete": true,
+          "display": "cadastre_number",
+          "order": [
+            "-created_at"
+          ]
+        },
+        "required": [
+          "id",
+          "admin_unit_id",
+          "cadastre_number",
+          "area_ha",
+          "ownership_form_id",
+          "land_category_id",
+          "purpose_id",
+          "owner_name",
+          "currency"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admin_unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "x-ref": "admin_unit",
+            "x-index": true,
+            "description": "Most specific unit chosen: a settlement, or a hromada when settlement_custom is set"
+          },
+          "settlement_custom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Settlement typed by hand when it is missing from the reference"
+          },
+          "cadastre_number": {
+            "type": "string",
+            "pattern": "^\\d{10}:\\d{2}:\\d{3}:\\d{4}$",
+            "x-index": "unique"
+          },
+          "area_ha": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
+            "x-sql": "numeric(12,4)",
+            "x-scale": 4
+          },
+          "ownership_form_id": {
+            "type": "string",
+            "x-ref": "ownership_form"
+          },
+          "land_category_id": {
+            "type": "string",
+            "x-ref": "land_category"
+          },
+          "purpose_id": {
+            "type": "string",
+            "x-ref": "land_purpose",
+            "x-index": true
+          },
+          "purpose_change_planned": {
+            "type": "boolean",
+            "default": false
+          },
+          "target_purpose_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-ref": "land_purpose"
+          },
+          "owner_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "x-sensitive": true
+          },
+          "owner_phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[0-9 ()-]{7,20}$",
+            "x-sensitive": true
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "UAH"
+            ],
+            "default": "USD"
+          },
+          "price_per_sotka": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-sql": "numeric(14,2)",
+            "x-scale": 2
+          },
+          "price_total": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-sql": "numeric(16,2)",
+            "x-scale": 2
+          },
+          "map_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "maxLength": 2000
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20000
+          },
+          "internal_comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20000,
+            "x-sensitive": true
+          },
+          "photos": {
+            "type": "array",
+            "default": [],
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "sha256",
+                "mime"
+              ],
+              "additionalProperties": false,
+              "x-blob": {
+                "accept": [
+                  "image/jpeg",
+                  "image/png",
+                  "image/webp"
+                ],
+                "maxBytes": 20971520
+              },
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "x-encoding": "bytes"
+                },
+                "mime": {
+                  "type": "string"
+                },
+                "caption": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 500
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

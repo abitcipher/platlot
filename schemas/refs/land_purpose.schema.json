@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "platlot:refs/land_purpose",
+  "title": "Land purpose (КВЦПЗ)",
+  "description": "Classifier of land-use purposes: sections (\"01\") and types (\"01.01\").",
+  "type": "object",
+  "x-entity": {
+    "name": "land_purpose",
+    "table": "ref_land_purpose",
+    "kind": "reference",
+    "sync": { "direction": "pull", "scope": "global", "conflict": "server_wins" },
+    "softDelete": true,
+    "display": "name",
+    "order": ["sort"],
+    "tree": "parent_id"
+  },
+  "required": ["id", "level", "name", "sort"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^\\d{2}(\\.\\d{2})?$" },
+    "parent_id": { "type": ["string", "null"], "x-ref": "land_purpose", "x-index": true },
+    "level": { "type": "string", "enum": ["section", "type"] },
+    "land_category_id": { "type": ["string", "null"], "x-ref": "land_category", "description": "Category the section normally belongs to; null = any category" },
+    "name": { "$ref": "#/$defs/i18n" },
+    "sort": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "x-i18n": true,
+      "required": ["uk"],
+      "propertyNames": { "pattern": "^[a-z]{2}$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

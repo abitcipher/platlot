@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "platlot:entities/parcel",
+  "title": "Land parcel",
+  "type": "object",
+  "x-entity": {
+    "name": "parcel",
+    "table": "parcel",
+    "kind": "data",
+    "sync": { "direction": "both", "scope": "workspace", "conflict": "field_lww" },
+    "softDelete": true,
+    "display": "cadastre_number",
+    "order": ["-created_at"]
+  },
+  "required": ["id", "admin_unit_id", "cadastre_number", "area_ha", "ownership_form_id", "land_category_id", "purpose_id", "owner_name", "currency"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "admin_unit_id": { "type": "string", "format": "uuid", "x-ref": "admin_unit", "x-index": true, "description": "Most specific unit chosen: a settlement, or a hromada when settlement_custom is set" },
+    "settlement_custom": { "type": ["string", "null"], "maxLength": 200, "description": "Settlement typed by hand when it is missing from the reference" },
+    "cadastre_number": { "type": "string", "pattern": "^\\d{10}:\\d{2}:\\d{3}:\\d{4}$", "x-index": "unique" },
+    "area_ha": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000, "x-sql": "numeric(12,4)", "x-scale": 4 },
+    "ownership_form_id": { "type": "string", "x-ref": "ownership_form" },
+    "land_category_id": { "type": "string", "x-ref": "land_category" },
+    "purpose_id": { "type": "string", "x-ref": "land_purpose", "x-index": true },
+    "purpose_change_planned": { "type": "boolean", "default": false },
+    "target_purpose_id": { "type": ["string", "null"], "x-ref": "land_purpose" },
+    "owner_name": { "type": "string", "minLength": 1, "maxLength": 300, "x-sensitive": true },
+    "owner_phone": { "type": ["string", "null"], "pattern": "^\\+?[0-9 ()-]{7,20}$", "x-sensitive": true },
+    "currency": { "type": "string", "enum": ["USD", "EUR", "UAH"], "default": "USD" },
+    "price_per_sotka": { "type": ["number", "null"], "minimum": 0, "x-sql": "numeric(14,2)", "x-scale": 2 },
+    "price_total": { "type": ["number", "null"], "minimum": 0, "x-sql": "numeric(16,2)", "x-scale": 2 },
+    "map_url": { "type": ["string", "null"], "format": "uri", "maxLength": 2000 },
+    "description": { "type": ["string", "null"], "maxLength": 20000 },
+    "internal_comment": { "type": ["string", "null"], "maxLength": 20000, "x-sensitive": true },
+    "photos": {
+      "type": "array",
+      "default": [],
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": ["sha256", "mime"],
+        "additionalProperties": false,
+        "x-blob": { "accept": ["image/jpeg", "image/png", "image/webp"], "maxBytes": 20971520 },
+        "properties": {
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "x-encoding": "bytes" },
+          "mime": { "type": "string" },
+          "caption": { "type": ["string", "null"], "maxLength": 500 }
+        }
+      }
+    }
+  }
+}
