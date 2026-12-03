@@ -5,5 +5,9 @@
     "dev": "pnpm --filter client dev",
     "build": "pnpm --filter client build",
     "test": "pnpm --filter client test"
+  },
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24"
   }
 }

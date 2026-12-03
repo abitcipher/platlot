@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, foundation]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Schemas and server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # generated/ must match the schemas (fails if someone forgot to regenerate).
+      - run: cargo run -p platlot-schema -- check
+      # Default members only: the desktop shell is built in desktop.yml.
+      - run: cargo test
+
+  client:
+    name: Web client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter client typecheck
+      - run: pnpm --filter client test
+      - run: pnpm --filter client build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-client
+          path: apps/client/dist
+          retention-days: 14

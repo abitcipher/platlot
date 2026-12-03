@@ -25,3 +25,27 @@ cp deploy/.env.example deploy/.env        # set passwords first
 docker compose -f deploy/docker-compose.yml up -d --build
 curl localhost:8080/health
 ```
+
+## Desktop app (Tauri)
+
+```sh
+cd apps/client
+pnpm tauri dev                     # app window with hot reload
+pnpm tauri build --bundles deb     # Linux package in target/release/bundle/
+```
+
+Linux needs `libwebkit2gtk-4.1-dev` (and `librsvg2-dev`, `libayatana-appindicator3-dev`
+for AppImage). On NVIDIA GPUs, if the window stays blank, start it with
+`WEBKIT_DISABLE_DMABUF_RENDERER=1`.
+
+macOS and Windows installers are built on GitHub: **Actions → Desktop apps → Run
+workflow** (or push a `v*` tag for a draft release). They are unsigned:
+
+- macOS: ad-hoc signed; on first launch right-click the app → **Open**, or run
+  `xattr -cr /Applications/Platlot.app`.
+- Windows: SmartScreen warns about an unknown publisher → **More info → Run anyway**.
+
+## CI
+
+`.github/workflows/ci.yml` checks that `generated/` matches the schemas, runs the Rust
+tests, and type-checks, tests and builds the web client on every push and pull request.
