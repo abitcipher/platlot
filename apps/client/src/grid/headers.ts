@@ -69,7 +69,8 @@ export function buildHeaders(
     if (!run) {
       out.set(c.id, [{ text: label(c.id), rowspan: 2 }]);
     } else if (run.first === c.id) {
-      const cell: HeaderCellSpec = { text: groupLabel(run.group), colspan: run.columns.length };
+      // SVAR sizes a cell with an explicit colspan of 1 by its text, not its column.
+      const cell: HeaderCellSpec = { text: groupLabel(run.group), ...(run.columns.length > 1 ? { colspan: run.columns.length } : {}) };
       const shown = run.columns.filter((id) => !layout.columns.find((c) => c.id === id)?.hidden).length;
       if (collapsible.get(run.group) && shown > 1) {
         cell.collapsible = true;

@@ -82,3 +82,11 @@ describe("frozen columns and groups", () => {
     expect(groupRuns(grid, { ...s, frozen: 0 }).find((r) => r.group === "location")?.columns).toHaveLength(5);
   });
 });
+
+describe("single-column group", () => {
+  it("has no colspan, so SVAR sizes the cell by its column", () => {
+    const s = moveColumn(defaultSettings(grid), "price_total", "raion");
+    const h = buildHeaders(grid, { ...defaultSettings(grid), ...s }, (id) => id, (g) => g);
+    expect(h.get("price_total")).toEqual([{ text: "price" }, { text: "price_total" }]);
+  });
+});
