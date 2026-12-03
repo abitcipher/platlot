@@ -13,29 +13,32 @@ export function useImportPrototype() {
   const [report, setReport] = useState<ImportReport | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const importFile = async (file: File) => {
+    setBusy(true);
+    try {
+      const result = await importPrototypeBackup(JSON.parse(await file.text()), { repo, refs, blobs });
+      notifyChanged();
+      toast.success(t("import.done", { imported: result.imported, skipped: result.skipped.length }));
+      if (result.skipped.length || result.warnings.length) setReport(result);
+    } catch (e) {
+      toast.error(t("import.failed", { name: file.name, error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const pickFile = () => {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "application/json,.json";
-    input.onchange = async () => {
+    input.onchange = () => {
       const file = input.files?.[0];
-      if (!file) return;
-      setBusy(true);
-      try {
-        const result = await importPrototypeBackup(JSON.parse(await file.text()), { repo, refs, blobs });
-        notifyChanged();
-        toast.success(t("import.done", { imported: result.imported, skipped: result.skipped.length }));
-        if (result.skipped.length || result.warnings.length) setReport(result);
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : String(e));
-      } finally {
-        setBusy(false);
-      }
+      if (file) void importFile(file);
     };
     input.click();
   };
 
-  return { pickFile, report, clearReport: () => setReport(null), busy };
+  return { pickFile, importFile, report, clearReport: () => setReport(null), busy };
 }
 
 export function ImportReportDialog({ report, onClose }: { report: ImportReport | null; onClose: () => void }) {

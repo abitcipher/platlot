@@ -1,5 +1,5 @@
 {
-  "version": "f4c5f2f388a1a2fbc433dfa654e254f153298d1f3bcbd3c78d6974d930568313",
+  "version": "6d36ca526e111aba97fa6e3a2178cb63b07d8979594ac96541c133f41a6f61d2",
   "entities": [
     {
       "name": "admin_unit",
@@ -404,6 +404,228 @@
               "type": "string",
               "minLength": 1
             }
+          }
+        }
+      }
+    },
+    {
+      "name": "ui_setting",
+      "table": "ui_setting",
+      "kind": "data",
+      "sync": {
+        "direction": "none",
+        "scope": "global",
+        "conflict": "server_wins"
+      },
+      "softDelete": false,
+      "display": "id",
+      "order": [],
+      "tree": null,
+      "fields": [
+        {
+          "name": "id",
+          "jsonType": "string",
+          "format": null,
+          "sqlType": "text",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "value",
+          "jsonType": "object",
+          "format": null,
+          "sqlType": "jsonb",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "systemColumns": [
+        "created_at",
+        "updated_at"
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "platlot:entities/ui_setting",
+        "title": "UI setting",
+        "description": "Per-user interface settings (table layout, filters, saved views, parcel group). Device-only for now; becomes per-user synced once the server has user accounts.",
+        "type": "object",
+        "x-entity": {
+          "name": "ui_setting",
+          "table": "ui_setting",
+          "kind": "data",
+          "sync": {
+            "direction": "none",
+            "scope": "global",
+            "conflict": "server_wins"
+          },
+          "display": "id"
+        },
+        "required": [
+          "id",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z]+:[a-z_]+$",
+            "description": "<kind>:<entity>, e.g. grid:parcel or basket:parcel"
+          },
+          "value": {
+            "type": "object",
+            "description": "Shape depends on the kind; see $defs"
+          }
+        },
+        "$defs": {
+          "filterSet": {
+            "type": "object",
+            "properties": {
+              "glue": {
+                "enum": [
+                  "and",
+                  "or"
+                ]
+              },
+              "rules": {
+                "type": "array"
+              }
+            }
+          },
+          "gridSettings": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/layoutProps"
+              }
+            ],
+            "properties": {
+              "views": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "layout"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "layout": {
+                      "$ref": "#/$defs/gridLayout"
+                    }
+                  }
+                }
+              },
+              "activeView": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "unevaluatedProperties": false
+          },
+          "layoutProps": {
+            "type": "object",
+            "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "hidden": {
+                      "type": "boolean"
+                    },
+                    "width": {
+                      "type": "number",
+                      "minimum": 30,
+                      "maximum": 2000
+                    }
+                  }
+                }
+              },
+              "collapsed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sort": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "order"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "order": {
+                      "enum": [
+                        "asc",
+                        "desc"
+                      ]
+                    }
+                  }
+                }
+              },
+              "filterBar": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/filterSet"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Quick filter bar (SVAR FilterBar) as a filter set"
+              },
+              "advancedFilter": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/filterSet"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "density": {
+                "enum": [
+                  "compact",
+                  "normal",
+                  "comfortable"
+                ]
+              },
+              "footer": {
+                "type": "boolean"
+              },
+              "frozen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6,
+                "description": "Data columns kept visible on the left while scrolling"
+              }
+            }
+          },
+          "gridLayout": {
+            "$ref": "#/$defs/layoutProps",
+            "unevaluatedProperties": false
           }
         }
       }

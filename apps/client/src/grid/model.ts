@@ -26,8 +26,18 @@ export interface GridColumnSpec {
   mono?: boolean;
 }
 
+export interface GridGroupSpec {
+  id: string;
+  i18n: string;
+  columns: string[];
+  collapsible?: boolean;
+}
+
 export interface GridSpec {
   entity: string;
+  groups?: GridGroupSpec[];
+  /** Rows can be dragged out of the table; "text" lists the columns put into text/plain. */
+  drag?: { out?: boolean; text?: string[] };
   defaultSort?: { field: string; dir: "asc" | "desc" }[];
   search: string[];
   columns: GridColumnSpec[];

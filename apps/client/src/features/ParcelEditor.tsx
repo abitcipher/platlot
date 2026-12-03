@@ -13,7 +13,15 @@ import uischema from "@schemas/ui/parcel.form.json";
 
 const ENTITY = "parcel";
 
-export function ParcelEditor(props: { open: boolean; row: StoredRow | null; onClose: () => void }) {
+export function ParcelEditor(props: {
+  open: boolean;
+  row: StoredRow | null;
+  /** Prefilled values for a new parcel (e.g. a dropped cadastral number). */
+  draft?: FormData;
+  /** Shown under the title, e.g. "1 of 3" while going through dropped numbers. */
+  note?: string;
+  onClose: () => void;
+}) {
   const { repo, notifyChanged } = useApp();
   const { t } = useTranslation();
   const [data, setData] = useState<FormData>({});
@@ -23,10 +31,10 @@ export function ParcelEditor(props: { open: boolean; row: StoredRow | null; onCl
 
   useEffect(() => {
     if (!props.open) return;
-    setData(props.row ? { ...props.row } : { currency: "USD", purpose_change_planned: false, photos: [] });
+    setData(props.row ? { ...props.row } : { currency: "USD", purpose_change_planned: false, photos: [], ...props.draft });
     setShowErrors(false);
     setServerErrors(null);
-  }, [props.open, props.row]);
+  }, [props.open, props.row, props.draft]);
 
   const save = async () => {
     setSaving(true);
@@ -56,6 +64,7 @@ export function ParcelEditor(props: { open: boolean; row: StoredRow | null; onCl
           <SheetTitle>{props.row ? t("parcel.edit") : t("parcel.new")}</SheetTitle>
           <SheetDescription className="font-mono text-xs">
             {(data.cadastre_number as string) || " "}
+            {props.note && <span className="ml-2 font-sans text-muted-foreground">· {props.note}</span>}
           </SheetDescription>
         </SheetHeader>
         <form
