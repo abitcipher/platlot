@@ -128,6 +128,36 @@ and how to merge.
    them to `sync_conflict` for the user to resolve.
 4. A WebSocket or SSE message tells online clients that a new `seq` exists.
 
+**Access.** Devices, not user accounts:
+1. The first device creates the team workspace (Sync → Create) with the
+   server's admin password (`PLATLOT_ADMIN_PASSWORD`). Its own workspace id
+   becomes the team workspace, so its data stays where it is; it is the admin.
+2. The admin makes single-use invite codes (valid 7 days). Another device
+   joins with the server address and a code; its existing rows move into the
+   team workspace and are sent there.
+3. Every device has its own bearer token (stored on the server only as a
+   SHA-256 hash). The admin can list devices and revoke one.
+
+**Endpoints:** `POST /api/workspaces`, `POST /api/join`, `GET /api/me`,
+`POST /api/invites`, `GET /api/devices`, `POST /api/devices/{id}/revoke`,
+`POST /sync/push`, `GET /sync/pull?since=<seq>`. CORS allows any origin
+(tokens, not cookies).
+
+**Merge details.** Each pushed change runs in its own transaction under a
+per-workspace advisory lock, so `seq` values commit in order and a pull never
+skips one. `sync_change.patch` records what a change did: the fields that won
+(a new row: all fields plus `created_at`), `"_deleted": true` for a deletion,
+`"_deleted": false` when a full save after the deletion brought the row back
+(a single edited field does not), or `{}` when nothing won. Constraint
+violations (a duplicate cadastre number, a missing reference) reject only that
+change. On the device, pulled changes are applied per field by the same
+rule, each inside a savepoint; one that cannot be applied goes to
+`sync_conflict` and the rest continue. The client syncs on start, about 1.5 s
+after local edits, every 30 s, and when it comes back online or into view.
+
+Not yet: photos (next step), reference-data pull from the server, a push
+notification channel (clients poll), CBOR.
+
 **Personal mode:** the same local database with sync off. A personal workspace
 can later be attached to a server, and its outbox is then sent.
 

@@ -1,6 +1,6 @@
 // The main menu (burger button in the top bar) and the menu items it shares
 // with the top bar's own buttons: offers, import, export.
-import { Braces, Check, Database, FileSpreadsheet, FileText, FileUp, Download, Languages, Menu, Moon, PanelsTopLeft, Plus, Settings2 } from "lucide-react";
+import { Braces, Check, Cloud, Database, FileSpreadsheet, FileText, FileUp, Download, Languages, Menu, Moon, PanelsTopLeft, Plus, Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ export interface MenuActions {
   exportData: (format: TransferFormat) => void;
   tableSettings: () => void;
   uiSettings: () => void;
+  sync: () => void;
   toggleDark: () => void;
 }
 
@@ -136,6 +137,9 @@ export function AppMenu({ a, s }: { a: MenuActions; s: MenuState }) {
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={a.uiSettings}>
           <PanelsTopLeft /> {t("ui.settings")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={a.sync} data-testid="menu-sync">
+          <Cloud /> {t("menu.sync")}
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>

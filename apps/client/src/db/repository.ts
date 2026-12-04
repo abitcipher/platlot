@@ -3,7 +3,7 @@
 // can be sent to the server later (or never, in personal mode).
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 
-import { entitySpec, type EntitySpec, type FieldSpec } from "@/lib/manifest";
+import { entitySpec, manifest, type EntitySpec, type FieldSpec } from "@/lib/manifest";
 import type { HlcClock } from "./hlc";
 import { uuidv7 } from "./ids";
 import { ValidationError, validateRow } from "./validation";
@@ -82,8 +82,8 @@ function nullAllowed(spec: EntitySpec, f: FieldSpec): boolean {
 export class Repository {
   constructor(
     private readonly db: PGlite,
-    private readonly workspaceId: string,
-    private readonly clock: HlcClock,
+    readonly workspaceId: string,
+    readonly clock: HlcClock,
   ) {}
 
   private mapRow(spec: EntitySpec, raw: Row): StoredRow {
@@ -158,7 +158,10 @@ export class Repository {
           vals.push(`$${params.length}::uuid`);
         }
         if (spec.sync.conflict === "field_lww") {
-          params.push(JSON.stringify(Object.fromEntries(changed.map((n) => [n, hlc]))));
+          const clocks = Object.fromEntries(changed.map((n) => [n, hlc]));
+          // Saving a deleted row brings it back: that is newer than the deletion.
+          if (existing?.deleted_at) clocks._deleted = hlc;
+          params.push(JSON.stringify(clocks));
           cols.push(`"_hlc"`);
           vals.push(`$${params.length}::jsonb`);
           sets.push(`"_hlc" = ${q(spec.table)}."_hlc" || EXCLUDED."_hlc"`);
@@ -207,6 +210,160 @@ export class Repository {
     });
   }
 
+  /**
+   * Applies a change pulled from the server: per field, only where it is newer
+   * than what this device has (field_lww). Does not go into the outbox.
+   * Returns true when the row changed.
+   */
+  async applyRemote(tx: Transaction, change: RemoteChange): Promise<boolean> {
+    const spec = entitySpec(change.entity);
+    const table = q(spec.table);
+    const idType = spec.fields.find((f) => f.name === "id")?.sqlType ?? "text";
+    let res = await tx.query<{ r: Row }>(`SELECT to_jsonb(t) AS r FROM ${table} t WHERE "id" = $1::${idType}`, [change.row_id]);
+    let adopted = false;
+    if (!res.rows[0] && change.op === "upsert") {
+      // The same thing created here too (same cadastre number, another id):
+      // this copy takes the server's id, then the fields merge as usual.
+      const twin = await this.sameNaturalKey(tx, spec, change.patch);
+      if (twin) {
+        await this.adoptId(tx, change.entity, twin, change.row_id);
+        adopted = true;
+        res = await tx.query<{ r: Row }>(`SELECT to_jsonb(t) AS r FROM ${table} t WHERE "id" = $1::${idType}`, [change.row_id]);
+      }
+    }
+    const local = res.rows[0]?.r ?? null;
+    const clocks: Record<string, string> = { ...((local?._hlc as Record<string, string> | undefined) ?? {}) };
+    const newer = (key: string) => spec.sync.conflict !== "field_lww" || change.hlc > (clocks[key] ?? "");
+    const { _deleted: deletedFlag, created_at: createdAt, ...fields } = change.patch;
+    const now = new Date().toISOString();
+
+    let row: Row;
+    let changed = false;
+    if (!local) {
+      if (change.op === "delete") return false;
+      row = { id: change.row_id, created_at: createdAt ?? now, deleted_at: null };
+      for (const f of spec.fields) row[f.name] = f.name in fields ? fields[f.name] : (f.default ?? null);
+      row.id = change.row_id;
+      for (const k of Object.keys(fields)) if (k !== "id") clocks[k] = change.hlc;
+      changed = true;
+    } else {
+      row = { ...local };
+      for (const [k, v] of Object.entries(fields)) {
+        if (k === "id" || !spec.fields.some((f) => f.name === k) || !newer(k)) continue;
+        row[k] = v;
+        clocks[k] = change.hlc;
+        changed = true;
+      }
+      if (deletedFlag !== undefined && spec.softDelete && newer("_deleted")) {
+        row.deleted_at = deletedFlag ? now : null;
+        clocks._deleted = change.hlc;
+        changed = true;
+      }
+    }
+    if (!changed) return adopted;
+    if (spec.sync.scope === "workspace") row.workspace_id = this.workspaceId;
+    row._hlc = clocks;
+    row._rev = change.seq;
+    row.updated_at = now;
+    const cols = [...spec.fields.map((f) => f.name), ...SYNCED_SYSTEM.filter((c) => c !== "workspace_id" || spec.sync.scope === "workspace")].map(q);
+    const sets = cols.filter((c) => c !== '"id"').map((c) => `${c} = EXCLUDED.${c}`);
+    await tx.query(
+      `INSERT INTO ${table} (${cols.join(", ")}) SELECT ${cols.join(", ")} FROM jsonb_populate_record(NULL::${table}, $1::jsonb)
+       ON CONFLICT ("id") DO UPDATE SET ${sets.join(", ")}`,
+      [JSON.stringify(row)],
+    );
+    return true;
+  }
+
+  /** Id of a live local row with the same natural key (unique field) as `patch`. */
+  private async sameNaturalKey(tx: Transaction, spec: EntitySpec, patch: Row): Promise<string | null> {
+    for (const f of spec.fields.filter((x) => x.index === "unique")) {
+      const value = patch[f.name];
+      if (typeof value !== "string" || !value) continue;
+      const params: unknown[] = [value];
+      const live = spec.softDelete ? ` AND "deleted_at" IS NULL` : "";
+      const res = await tx.query<{ id: string }>(
+        `SELECT "id"::text AS id FROM ${q(spec.table)} WHERE ${q(f.name)}::text = $1${live}${this.scopeSql(spec, params)} LIMIT 1`,
+        params,
+      );
+      if (res.rows[0]) return res.rows[0].id;
+    }
+    return null;
+  }
+
+  /**
+   * Gives a local row the id it has on the server (it was created on two
+   * devices and merged there by natural key). Queued changes follow it, and
+   * so do lists of ids that point to it (offer.parcel_ids); those lists are
+   * queued to be sent with the new id.
+   */
+  async adoptId(tx: Transaction, entity: string, from: string, to: string): Promise<void> {
+    if (from === to) return;
+    const spec = entitySpec(entity);
+    const table = q(spec.table);
+    const has = await tx.query(`SELECT 1 FROM ${table} WHERE "id"::text = $1`, [to]);
+    if (has.rows.length) {
+      // The server's row is already here: drop the local copy; its changes
+      // were merged on the server and come back with the next pull.
+      await tx.query(`DELETE FROM ${table} WHERE "id"::text = $1`, [from]);
+    } else {
+      await tx.query(`UPDATE ${table} SET "id" = $2 WHERE "id"::text = $1`, [from, to]);
+    }
+    await tx.query(
+      `UPDATE sync_outbox SET row_id = $3,
+         patch = CASE WHEN patch ? 'id' THEN jsonb_set(patch, '{id}', to_jsonb($3::text)) ELSE patch END
+       WHERE entity = $1 AND row_id = $2`,
+      [entity, from, to],
+    );
+    for (const other of manifest.entities) {
+      const list = other.fields.find((f) => f.name === `${entity}_ids` && f.sqlType === "jsonb");
+      if (!list) continue;
+      const col = q(list.name);
+      const res = await tx.query<{ id: string; ids: string[] }>(`SELECT "id"::text AS id, ${col} AS ids FROM ${q(other.table)} WHERE ${col} ? $1`, [from]);
+      for (const r of res.rows) {
+        const ids = [...new Set(r.ids.map((x) => (x === from ? to : x)))];
+        const hlc = this.clock.tick();
+        const clocks = other.sync.conflict === "field_lww" ? `, "_hlc" = "_hlc" || jsonb_build_object('${list.name}', $3::text)` : "";
+        await tx.query(`UPDATE ${q(other.table)} SET ${col} = $2::jsonb, "updated_at" = now()${clocks} WHERE "id"::text = $1`, [r.id, JSON.stringify(ids), hlc]);
+        if (other.sync.direction === "both") await this.enqueue(tx, other, r.id, "upsert", { [list.name]: ids }, hlc);
+      }
+    }
+  }
+
+  /**
+   * Queues everything this device has, with each field's own clock, so a
+   * server (or a register this device joined) gets all of it again. The
+   * first change of each row carries every field at the row's oldest clock,
+   * so it never overrides newer values elsewhere; later ones bring the fields
+   * edited since, each at its own clock.
+   */
+  async queueEverything(): Promise<number> {
+    let queued = 0;
+    await this.db.transaction(async (tx) => {
+      for (const spec of manifest.entities.filter((e) => e.sync.direction === "both")) {
+        const params: unknown[] = [];
+        const res = await tx.query<{ r: Row }>(`SELECT to_jsonb(t) AS r FROM ${q(spec.table)} t WHERE TRUE${this.scopeSql(spec, params)}`, params);
+        for (const { r } of res.rows) {
+          const id = String(r.id);
+          const clocks = (r._hlc ?? {}) as Record<string, string>;
+          const fields = spec.fields.map((f) => f.name);
+          const all = Object.fromEntries(fields.map((n) => [n, r[n] ?? null]));
+          const known = fields.filter((n) => n !== "id" && clocks[n]).map((n) => clocks[n]!);
+          // Fields without a clock (added to the schema later) go with the oldest one.
+          const oldest = known.length ? [...known].sort()[0]! : this.clock.tick();
+          await this.enqueue(tx, spec, id, "upsert", all, oldest);
+          const later = [...new Set(known.filter((c) => c > oldest))].sort();
+          for (const c of later) {
+            await this.enqueue(tx, spec, id, "upsert", Object.fromEntries(fields.filter((n) => clocks[n] === c).map((n) => [n, r[n] ?? null])), c);
+          }
+          if (r.deleted_at) await this.enqueue(tx, spec, id, "delete", {}, clocks._deleted ?? this.clock.tick());
+          queued++;
+        }
+      }
+    });
+    return queued;
+  }
+
   async pendingChanges(): Promise<number> {
     const res = await this.db.query<{ n: number }>("SELECT count(*)::int AS n FROM sync_outbox");
     return res.rows[0]?.n ?? 0;
@@ -220,6 +377,19 @@ export class Repository {
     );
   }
 }
+
+/** A change pulled from the server (see crates/server/src/sync.rs). */
+export interface RemoteChange {
+  seq: number;
+  entity: string;
+  row_id: string;
+  op: "upsert" | "delete";
+  /** Fields that won; `created_at` for new rows; `_deleted` true/false. */
+  patch: Row;
+  hlc: string;
+}
+
+const SYNCED_SYSTEM = ["workspace_id", "created_at", "updated_at", "deleted_at", "_rev", "_hlc"];
 
 /** Turns a unique-index violation into a field-level ValidationError. */
 function uniqueViolation(spec: EntitySpec, e: unknown): ValidationError | null {

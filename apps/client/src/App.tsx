@@ -1,5 +1,5 @@
 import { FilterBar, FilterBuilder, type TFilterBarField, Willow as FilterWillow, WillowDark as FilterWillowDark, type IApi as FilterApi, type IFilterSet } from "@svar-ui/react-filter";
-import { CloudOff, Download, FileText, FileUp, Plus, Settings2, SlidersHorizontal, X } from "lucide-react";
+import { Download, FileText, FileUp, Plus, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -10,13 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { StoredRow } from "@/db/repository";
 import { CollectionPanel, restoreCollection } from "@/features/CollectionPanel";
 import { ParcelEditor } from "@/features/ParcelEditor";
 import { AppMenu, OfferItems, TransferItems, type MenuActions, type MenuState } from "@/features/AppMenu";
 import { formatOf, ImportReportDialog, useDataTransfer } from "@/features/DataTransfer";
 import { StatsBar } from "@/features/StatsBar";
+import { SyncBadge, SyncDialog } from "@/features/SyncPanel";
 import { UiSettings } from "@/features/UiSettings";
 import { exportCsv } from "@/grid/csv";
 import { acceptsDrop, dragPayload, newRowsFrom, readDrop } from "@/grid/dnd";
@@ -84,7 +84,7 @@ async function copyRows(rows: DisplayRow[], label: (id: string) => string) {
 }
 
 export default function App() {
-  const { db, repo, refs, blobs, revision, pending, notifyChanged } = useApp();
+  const { db, repo, refs, blobs, revision, notifyChanged } = useApp();
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [dark, toggleDark] = useDarkMode();
@@ -167,6 +167,7 @@ export default function App() {
   const [dropOver, setDropOver] = useState(false);
   const builder = useRef<FilterApi>(null);
   const [uiOpen, setUiOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
   const { pickFile, importFile, exportJson, exportSql, report, clearReport, busy } = useDataTransfer(grid);
 
   // Commercial offers (PDF): from a row, the selection, the shortlist or the filtered rows.
@@ -288,6 +289,7 @@ export default function App() {
     exportData: (f) => (f === "csv" ? exportCsv(grid, rows, t) : f === "json" ? void exportJson() : void exportSql()),
     tableSettings: () => setSettingsOpen(true),
     uiSettings: () => setUiOpen(true),
+    sync: () => setSyncOpen(true),
     toggleDark,
   };
   const menuState: MenuState = {
@@ -314,15 +316,7 @@ export default function App() {
             <p className="truncate text-xs text-header-foreground/70">{t("app.subtitle")}</p>
           </div>
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Badge variant="outline" className="gap-1.5 border-header-foreground/25 bg-header-foreground/10 py-1 text-header-foreground">
-                <CloudOff className="size-3.5" />
-                {pending ? t("sync.pending", { count: pending }) : t("sync.all_saved")}
-              </Badge>
-            </TooltipTrigger>
-            <TooltipContent>{t("sync.local_only")}</TooltipContent>
-          </Tooltip>
+          <SyncBadge onOpen={() => setSyncOpen(true)} />
 
           {prefs.toolbar === "full" && (
             <>
@@ -500,6 +494,7 @@ export default function App() {
       />
 
       <UiSettings open={uiOpen} onOpenChange={setUiOpen} />
+      <SyncDialog open={syncOpen} onOpenChange={setSyncOpen} />
       <TableSettings open={settingsOpen} onOpenChange={setSettingsOpen} grid={grid} layout={settings} onLayout={onLayout} />
 
       <Dialog open={advancedOpen} onOpenChange={setAdvancedOpen}>

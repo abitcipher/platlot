@@ -239,6 +239,30 @@ CREATE TABLE IF NOT EXISTS sync_change (
 );
 CREATE INDEX IF NOT EXISTS sync_change_workspace_seq_idx ON sync_change (workspace_id, seq);
 
+-- Devices allowed to sync a workspace. The token itself is never stored.
+CREATE TABLE IF NOT EXISTS device (
+  id uuid PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES workspace (id),
+  name text NOT NULL,
+  role text NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
+  token_sha256 bytea NOT NULL UNIQUE CHECK (length(token_sha256) = 32),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz,
+  revoked_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS device_workspace_idx ON device (workspace_id);
+
+-- Single-use invite codes for joining a workspace.
+CREATE TABLE IF NOT EXISTS invite (
+  code_sha256 bytea PRIMARY KEY CHECK (length(code_sha256) = 32),
+  workspace_id uuid NOT NULL REFERENCES workspace (id),
+  created_by uuid REFERENCES device (id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  used_by uuid REFERENCES device (id)
+);
+
 -- Files in object storage (RustFS), addressed by content hash.
 CREATE TABLE IF NOT EXISTS blob (
   sha256 bytea PRIMARY KEY CHECK (length(sha256) = 32),
