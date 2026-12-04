@@ -11,11 +11,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { MenuAccordion, MenuSection } from "@/components/menu-section";
 import { LANGUAGES } from "@/lib/i18n";
 import type { TransferFormat } from "./DataTransfer";
 
@@ -102,63 +100,45 @@ export function AppMenu({ a, s }: { a: MenuActions; s: MenuState }) {
           <Menu />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuItem onSelect={a.add}>
-          <Plus /> {t("action.add")}
-        </DropdownMenuItem>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <FileText /> {t("offer.menu")}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-64">
+      <DropdownMenuContent align="start" className="w-64 max-sm:w-[calc(100vw-1.5rem)]">
+        <MenuAccordion>
+          <DropdownMenuItem onSelect={a.add}>
+            <Plus /> {t("action.add")}
+          </DropdownMenuItem>
+          <MenuSection id="offers" contentClassName="w-64" label={<><FileText /> {t("offer.menu")}</>}>
             <OfferItems a={a} s={s} />
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSeparator />
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <FileUp /> {t("action.import")}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-72">
+          </MenuSection>
+          <DropdownMenuSeparator />
+          <MenuSection id="import" contentClassName="w-72" label={<><FileUp /> {t("action.import")}</>}>
             <TransferItems kind="import" a={a} s={s} />
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Download /> {t("action.export")}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-72">
+          </MenuSection>
+          <MenuSection id="export" contentClassName="w-72" label={<><Download /> {t("action.export")}</>}>
             <TransferItems kind="export" a={a} s={s} />
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={a.tableSettings}>
-          <Settings2 /> {t("table.settings")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={a.uiSettings}>
-          <PanelsTopLeft /> {t("ui.settings")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={a.sync} data-testid="menu-sync">
-          <Cloud /> {t("menu.sync")}
-        </DropdownMenuItem>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Languages /> {t("menu.language")}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuRadioGroup value={i18n.language} onValueChange={(v) => void i18n.changeLanguage(v)}>
-              {LANGUAGES.map((l) => (
-                <DropdownMenuRadioItem key={l.code} value={l.code}>
-                  {l.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuItem onSelect={(e) => (e.preventDefault(), a.toggleDark())} role="menuitemcheckbox" aria-checked={s.dark}>
-          <Moon /> {t("theme.dark")}
-          {s.dark && <Check className="ml-auto" />}
-        </DropdownMenuItem>
+          </MenuSection>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={a.tableSettings}>
+            <Settings2 /> {t("table.settings")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={a.uiSettings}>
+            <PanelsTopLeft /> {t("ui.settings")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={a.sync} data-testid="menu-sync">
+            <Cloud /> {t("menu.sync")}
+          </DropdownMenuItem>
+          <MenuSection id="language" label={<><Languages /> {t("menu.language")}</>}>
+              <DropdownMenuRadioGroup value={i18n.language} onValueChange={(v) => void i18n.changeLanguage(v)}>
+                {LANGUAGES.map((l) => (
+                  <DropdownMenuRadioItem key={l.code} value={l.code}>
+                    {l.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+          </MenuSection>
+          <DropdownMenuItem onSelect={(e) => (e.preventDefault(), a.toggleDark())} role="menuitemcheckbox" aria-checked={s.dark}>
+            <Moon /> {t("theme.dark")}
+            {s.dark && <Check className="ml-auto" />}
+          </DropdownMenuItem>
+        </MenuAccordion>
       </DropdownMenuContent>
     </DropdownMenu>
   );

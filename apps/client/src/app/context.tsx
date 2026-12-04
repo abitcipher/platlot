@@ -43,6 +43,17 @@ type Core = Omit<AppServices, "revision" | "pending" | "notifyChanged" | "sync" 
 
 const OFF: SyncStatus = { state: "off", conflicts: 0 };
 
+// One database per page: React's development mode mounts components twice,
+// and two PGlite instances on the same IndexedDB would both run the setup
+// and contend for the storage.
+let opening: Promise<Core> | null = null;
+function openOnce(): Promise<Core> {
+  opening ??= open();
+  // A failed start may be retried (e.g. after closing another tab).
+  opening.catch(() => (opening = null));
+  return opening;
+}
+
 async function open(): Promise<Core> {
   // IndexedDB storage works in every browser engine, including Safari/WebKit.
   bootStep("opening database");
@@ -65,7 +76,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const engineRef = useRef<SyncEngine | null>(null);
 
   useEffect(() => {
-    open().then(
+    openOnce().then(
       (c) => {
         bootStep("ready");
         setCore(c);

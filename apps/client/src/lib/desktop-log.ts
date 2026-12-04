@@ -19,6 +19,8 @@ function safeJson(v: unknown): string {
 
 /** A startup milestone, logged in the desktop app only. */
 export function bootStep(step: string): void {
+  // Visible in the browser's Performance panel (and to startup timing checks).
+  performance.mark(`boot: ${step}`);
   if (isDesktop) void logInfo(`[boot] ${step}`);
 }
 

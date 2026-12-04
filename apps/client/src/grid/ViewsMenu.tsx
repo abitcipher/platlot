@@ -15,12 +15,10 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { MenuSection } from "@/components/menu-section";
 import { uuidv7 } from "@/db/ids";
 import type { GridSpec } from "./model";
 import { defaultSettings, layoutOf, type GridSettings } from "./settings";
@@ -79,15 +77,19 @@ export function ViewsMenu(props: {
             {modified && <span className="text-warning" title={t("views.modified")}>●</span>}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-64">
+        <DropdownMenuContent align="start" className="w-64 max-sm:w-[calc(100vw-1.5rem)]">
           {props.before}
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <Bookmark />
-              <span className="truncate">{active ? active.name : t("views.default")}</span>
-              {modified && <span className="text-warning" title={t("views.modified")}>●</span>}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-64">
+          <MenuSection
+            id="views"
+            contentClassName="w-64"
+            label={
+              <>
+                <Bookmark />
+                <span className="truncate">{active ? active.name : t("views.default")}</span>
+                {modified && <span className="text-warning" title={t("views.modified")}>●</span>}
+              </>
+            }
+          >
           <DropdownMenuLabel>{t("views.title")}</DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => apply(null)}>
             <Check className={active ? "invisible" : ""} /> {t("views.default")}
@@ -115,8 +117,7 @@ export function ViewsMenu(props: {
               <Trash2 /> {t("views.delete", { name: active.name })}
             </DropdownMenuItem>
           )}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          </MenuSection>
           {props.after}
         </DropdownMenuContent>
       </DropdownMenu>

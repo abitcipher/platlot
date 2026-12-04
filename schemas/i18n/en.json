@@ -352,7 +352,7 @@
   "menu.sync": "Sync",
   "theme.dark": "Dark theme",
   "import.unknown_columns": "Unknown columns were not imported: {columns}",
-  "import.sql_hint": "A Platlot SQL export",
+  "import.sql_hint": "An SQL file saved from Platlot",
   "import.json_hint": "A Platlot or prototype backup",
   "import.csv_hint": "A table with column names",
   "export.sql_hint": "All data, without photos",

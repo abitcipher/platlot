@@ -320,10 +320,12 @@ export default function App() {
   return (
     <div className="flex h-full flex-col">
       <header className="bg-header text-header-foreground shadow-sm">
-        <div className="mx-auto flex max-w-[1800px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+        {/* One row: on phones all buttons are icons, below lg import/export and
+            the sync status too (names in their hints). */}
+        <div className="mx-auto flex max-w-[1800px] items-center gap-2 px-3 py-2.5 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-3">
           <AppMenu a={menu} s={menuState} />
           <div className="mr-auto min-w-0">
-            <h1 className="truncate text-lg font-semibold tracking-tight">{t("app.title")}</h1>
+            <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">{t("app.title")}</h1>
           </div>
 
           <SyncBadge onOpen={() => setSyncOpen(true)} />
@@ -332,8 +334,8 @@ export default function App() {
             <>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" data-testid="offers-menu">
-                    <FileText /> {t("offer.menu")}
+                  <Button variant="secondary" data-testid="offers-menu" className="max-sm:px-2.5" title={t("offer.menu")} aria-label={t("offer.menu")}>
+                    <FileText /> <span className="hidden sm:inline">{t("offer.menu")}</span>
                     {offers.length > 0 && <Badge variant="outline" className="ml-0.5 px-1.5">{offers.length}</Badge>}
                   </Button>
                 </DropdownMenuTrigger>
@@ -343,8 +345,8 @@ export default function App() {
               </DropdownMenu>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" disabled={busy} data-testid="import-menu">
-                    <FileUp /> {t("action.import")}
+                  <Button variant="secondary" disabled={busy} data-testid="import-menu" className="max-lg:px-2.5" title={t("action.import")} aria-label={t("action.import")}>
+                    <FileUp /> <span className="hidden lg:inline">{t("action.import")}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-72">
@@ -353,8 +355,8 @@ export default function App() {
               </DropdownMenu>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" disabled={busy} data-testid="export-menu">
-                    <Download /> {t("action.export")}
+                  <Button variant="secondary" disabled={busy} data-testid="export-menu" className="max-lg:px-2.5" title={t("action.export")} aria-label={t("action.export")}>
+                    <Download /> <span className="hidden lg:inline">{t("action.export")}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-72">
@@ -363,8 +365,13 @@ export default function App() {
               </DropdownMenu>
             </>
           )}
-          <Button className="bg-warning text-black hover:bg-warning/90" onClick={() => setEditing({ open: true, row: null })}>
-            <Plus /> {t("action.add")}
+          <Button
+            className="bg-warning text-black hover:bg-warning/90 max-sm:px-2.5"
+            title={t("action.add")}
+            aria-label={t("action.add")}
+            onClick={() => setEditing({ open: true, row: null })}
+          >
+            <Plus /> <span className="hidden sm:inline">{t("action.add")}</span>
           </Button>
         </div>
       </header>

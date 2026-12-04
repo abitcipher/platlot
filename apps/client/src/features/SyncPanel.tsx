@@ -52,7 +52,7 @@ export function SyncBadge({ onOpen }: { onOpen: () => void }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" onClick={onOpen} data-testid="sync-badge" data-state={s.state}>
+        <button type="button" onClick={onOpen} data-testid="sync-badge" data-state={s.state} aria-label={label} className="shrink-0">
           <Badge
             variant="outline"
             className={cn(
@@ -61,7 +61,7 @@ export function SyncBadge({ onOpen }: { onOpen: () => void }) {
             )}
           >
             <Icon className={cn("size-3.5", s.state === "syncing" && "animate-spin")} />
-            {label}
+            <span className="hidden lg:inline">{label}</span>
             {s.conflicts > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-semibold text-black">{s.conflicts}</span>}
           </Badge>
         </button>

@@ -358,7 +358,7 @@
   "menu.sync": "Синхронізація",
   "theme.dark": "Темна тема",
   "import.unknown_columns": "Невідомі стовпці не імпортовано: {columns}",
-  "import.sql_hint": "Експорт Platlot у SQL",
+  "import.sql_hint": "Файл SQL, збережений у Platlot",
   "import.json_hint": "Резервна копія Platlot або прототипу",
   "import.csv_hint": "Таблиця з назвами стовпців",
   "export.sql_hint": "Усі дані, без фото",
