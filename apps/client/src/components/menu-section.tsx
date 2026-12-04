@@ -14,17 +14,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-const PHONE = "(width < 40rem)";
-
-function subscribe(onChange: () => void): () => void {
-  const mq = window.matchMedia(PHONE);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
+/** Whether a CSS media query matches; follows changes (rotation, resizing). */
+export function useMedia(query: string): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia(query);
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
 }
 
 /** True on phone-width screens (below Tailwind's `sm`). */
 export function useIsPhone(): boolean {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(PHONE).matches, () => false);
+  return useMedia("(width < 40rem)");
 }
 
 const Accordion = createContext<{ open: string | null; setOpen: (id: string | null) => void } | null>(null);

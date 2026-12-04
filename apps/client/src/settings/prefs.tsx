@@ -12,6 +12,8 @@ export interface UiPrefs {
   /** Summary panel: always open, can be folded, or not shown. */
   stats: "fixed" | "collapsible" | "hidden";
   statsOpen: boolean;
+  /** Filter panel: all filters, or folded to the search field. */
+  filtersOpen: boolean;
   /** Editors open as a side panel or a centred window. */
   editor: "sheet" | "dialog";
   /** Where an editor's Save / Cancel buttons are. */
@@ -20,15 +22,19 @@ export interface UiPrefs {
   ranges: "fields" | "sliders";
   /** Top bar: buttons and the menu, or the menu only. */
   toolbar: "full" | "menu";
+  /** Offer preview on narrow screens: its own tab, or below the form. */
+  offerPreview: "tabs" | "below";
 }
 
 export const DEFAULT_PREFS: UiPrefs = {
   stats: "collapsible",
   statsOpen: true,
+  filtersOpen: true,
   editor: "sheet",
   actions: "footer",
   ranges: "fields",
   toolbar: "full",
+  offerPreview: "tabs",
 };
 
 let validateOne: ((v: unknown) => boolean) | null = null;

@@ -1,17 +1,19 @@
-// Server sync: the status badge in the top bar and the sync window.
+// Server sync: the status badge in the top bar (opens the sync settings) and
+// the sync settings section (Settings → Синхронізація).
 // Not connected: create the team workspace (admin password) or join one with
 // an invite code. Connected: status, sync now, invites and devices (admin),
 // photos (what this device keeps), problems to review, disconnect.
 import { AlertTriangle, Cloud, CloudOff, Copy, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { TFunction } from "i18next";
+import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { useApp } from "@/app/context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -34,7 +36,9 @@ function defaultDeviceName(): string {
 }
 
 /** Top-bar badge: sync state and changes waiting; opens the sync window. */
-export function SyncBadge({ onOpen }: { onOpen: () => void }) {
+export function SyncBadge() {
+  const navigate = useNavigate();
+  const onOpen = () => void navigate({ to: "/settings/$section", params: { section: "sync" } });
   const { t, i18n } = useTranslation();
   const { pending, sync, syncStatus: s } = useApp();
   const Icon = s.state === "syncing" ? RefreshCw : s.state === "error" || s.state === "unauthorized" ? AlertTriangle : s.state === "ok" ? Cloud : CloudOff;
@@ -61,7 +65,7 @@ export function SyncBadge({ onOpen }: { onOpen: () => void }) {
             )}
           >
             <Icon className={cn("size-3.5", s.state === "syncing" && "animate-spin")} />
-            <span className="hidden lg:inline">{label}</span>
+            <span className="hidden 2xl:inline">{label}</span>
             {s.conflicts > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-semibold text-black">{s.conflicts}</span>}
           </Badge>
         </button>
@@ -80,19 +84,15 @@ function errorText(t: TFunction, e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-export function SyncDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+/** The sync section of the settings page. */
+export function SyncSettings() {
   const { t } = useTranslation();
   const { sync } = useApp();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl" data-testid="sync-dialog">
-        <DialogHeader>
-          <DialogTitle>{t("sync.title")}</DialogTitle>
-          <DialogDescription>{sync ? t("sync.connected_hint") : t("sync.connect_hint")}</DialogDescription>
-        </DialogHeader>
-        {sync ? <Connected onClose={() => onOpenChange(false)} /> : <Connect onDone={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+    <div className="space-y-4" data-testid="sync-dialog">
+      <p className="text-sm text-muted-foreground">{sync ? t("sync.connected_hint") : t("sync.connect_hint")}</p>
+      {sync ? <Connected onClose={() => {}} /> : <Connect onDone={() => {}} />}
+    </div>
   );
 }
 

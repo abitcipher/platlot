@@ -1,9 +1,9 @@
-// Interface preferences: one row per behaviour, each a segmented choice.
-// Changes apply at once and are saved (settings/prefs.tsx).
+// Interface preferences (Settings → Інтерфейс): one row per behaviour, each a
+// choice of buttons that wrap on narrow screens. Changes apply at once and
+// are saved (settings/prefs.tsx).
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DEFAULT_PREFS, usePrefs, type UiPrefs } from "@/settings/prefs";
 
@@ -15,46 +15,41 @@ const ROWS: { key: Choice; values: string[] }[] = [
   { key: "actions", values: ["footer", "header"] },
   { key: "ranges", values: ["fields", "sliders"] },
   { key: "toolbar", values: ["full", "menu"] },
+  { key: "offerPreview", values: ["tabs", "below"] },
 ];
 
-export function UiSettings(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function UiSettings() {
   const { t } = useTranslation();
   const { prefs, setPrefs } = usePrefs();
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className="sm:max-w-xl" data-testid="ui-settings">
-        <DialogHeader>
-          <DialogTitle>{t("ui.settings")}</DialogTitle>
-          <DialogDescription>{t("ui.settings_hint")}</DialogDescription>
-        </DialogHeader>
-        <div className="divide-y">
-          {ROWS.map((row) => (
-            <div key={row.key} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-sm">{t(`ui.${row.key}`)}</span>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
-                value={prefs[row.key]}
-                onValueChange={(v) => v && setPrefs({ [row.key]: v } as Partial<UiPrefs>)}
-                data-pref={row.key}
-              >
-                {row.values.map((v) => (
-                  <ToggleGroupItem key={v} value={v} className="px-3 whitespace-nowrap">
-                    {t(`ui.${row.key}.${v}`)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </div>
-          ))}
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => setPrefs(DEFAULT_PREFS)}>
-            {t("ui.reset")}
-          </Button>
-          <Button onClick={() => props.onOpenChange(false)}>{t("action.done")}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <div className="space-y-2" data-testid="ui-settings">
+      <p className="text-sm text-muted-foreground">{t("ui.settings_hint")}</p>
+      <div className="divide-y">
+        {ROWS.map((row) => (
+          <div key={row.key} className="flex flex-col gap-2 py-3 md:flex-row md:items-center md:justify-between">
+            <span className="text-sm font-medium">{t(`ui.${row.key}`)}</span>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              spacing={2}
+              className="flex-wrap"
+              value={prefs[row.key]}
+              onValueChange={(v) => v && setPrefs({ [row.key]: v } as Partial<UiPrefs>)}
+              data-pref={row.key}
+            >
+              {row.values.map((v) => (
+                <ToggleGroupItem key={v} value={v} className="px-3 whitespace-nowrap data-[state=on]:border-primary/50">
+                  {t(`ui.${row.key}.${v}`)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+        ))}
+      </div>
+      <Button variant="outline" size="sm" onClick={() => setPrefs(DEFAULT_PREFS)}>
+        {t("ui.reset")}
+      </Button>
+    </div>
   );
 }

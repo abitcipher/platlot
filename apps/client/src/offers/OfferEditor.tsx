@@ -18,6 +18,9 @@ import { Thumb } from "@/forms/renderers";
 import { handleExternalLinks } from "@/lib/external-links";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useMedia } from "@/components/menu-section";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { usePrefs } from "@/settings/prefs";
 import uischema from "@schemas/ui/offer.form.json";
 import { ENTITY, allPhotos, parcelsOf, summarize, type Offer, type OfferParcel } from "./model";
 import { offerHtml } from "./OfferDocument";
@@ -38,6 +41,11 @@ export function OfferEditor(props: {
   const [saving, setSaving] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Wide screens: form and preview side by side; narrower: as the user chose.
+  const wide = useMedia("(width >= 64rem)");
+  const { prefs } = usePrefs();
+  const layout = wide ? "side" : prefs.offerPreview;
+  const [tab, setTab] = useState<"form" | "preview">("form");
 
   useEffect(() => {
     if (!props.open || !props.offer) return;
@@ -150,8 +158,20 @@ export function OfferEditor(props: {
         </>
       }
     >
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
+      {layout === "tabs" && (
+        <div className="border-b px-3 py-2">
+          <ToggleGroup type="single" variant="outline" size="sm" className="w-full" value={tab} onValueChange={(v) => v && setTab(v as "form" | "preview")} data-testid="offer-tabs">
+            <ToggleGroupItem value="form" className="flex-1">
+              {t("offer.form_tab")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="preview" className="flex-1">
+              {t("offer.preview")}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+      )}
+      <div className={cn("grid min-h-0 flex-1 grid-cols-1", layout === "side" && "grid-cols-[minmax(0,5fr)_minmax(0,6fr)]")}>
+        <div className={cn("min-h-0 space-y-6 overflow-y-auto px-4 py-5 sm:px-6", layout === "tabs" && tab === "preview" && "hidden")}>
           <EntityForm
             entity={ENTITY}
             uischema={uischema as never}
@@ -258,29 +278,82 @@ export function OfferEditor(props: {
               </div>
             </section>
           )}
+          {layout === "below" && (
+            <section className="space-y-2" data-testid="offer-preview-below">
+              <PreviewHeader />
+              <OfferPreview html={html} fit />
+            </section>
+          )}
         </div>
 
-        <div className="hidden min-h-0 flex-col border-l bg-muted/40 lg:flex">
-          <div className="flex items-center justify-between px-4 py-2 text-xs text-muted-foreground">
-            <span>{t("offer.preview")}</span>
-            <span>A4</span>
+        {layout === "side" && (
+          <div className="flex min-h-0 flex-col border-l bg-muted/40">
+            <PreviewHeader />
+            <div className="min-h-0 flex-1 px-4 pb-4">
+              <OfferPreview html={html} />
+            </div>
           </div>
-          <div className="min-h-0 flex-1 px-4 pb-4">
-            <iframe
-              title={t("offer.preview")}
-              srcDoc={html}
-              sandbox="allow-same-origin"
-              className="h-full w-full rounded-md border bg-white shadow-sm"
-              data-testid="offer-preview"
-              onLoad={(e) => {
-                const doc = e.currentTarget.contentDocument;
-                if (doc) handleExternalLinks(doc);
-              }}
-            />
+        )}
+        {layout === "tabs" && tab === "preview" && (
+          <div className="flex min-h-0 flex-1 flex-col bg-muted/40 p-3">
+            <OfferPreview html={html} fit />
           </div>
-        </div>
+        )}
       </div>
 
     </EditorPanel>
+  );
+}
+
+/** "Попередній перегляд · A4" above a preview. */
+function PreviewHeader() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center justify-between px-4 py-2 text-xs text-muted-foreground">
+      <span>{t("offer.preview")}</span>
+      <span>A4</span>
+    </div>
+  );
+}
+
+/** A4 width in CSS pixels (210 mm). */
+const A4_PX = 794;
+
+/**
+ * The offer as it will print. With `fit`, a narrow container shows the page
+ * shrunk to its width (as on paper) instead of reflowing the text.
+ */
+function OfferPreview({ html, fit = false }: { html: string; fit?: boolean }) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!fit || !el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit]);
+  const scale = fit && size && size.w < A4_PX ? size.w / A4_PX : 1;
+  return (
+    // Below the form there is no height to fill: one A4 page tall.
+    <div ref={box} className={cn("relative overflow-hidden", fit ? "min-h-0 flex-1" : "h-full")} style={fit ? { minHeight: Math.round(1123 * scale) } : undefined}>
+      <iframe
+        title={t("offer.preview")}
+        srcDoc={html}
+        sandbox="allow-same-origin"
+        className="rounded-md border bg-white shadow-sm"
+        style={
+          scale < 1 && size
+            ? { width: A4_PX, height: Math.max(size.h, 1123 * scale) / scale, transform: `scale(${scale})`, transformOrigin: "0 0", position: "absolute", inset: 0 }
+            : { width: "100%", height: "100%", position: fit ? "absolute" : undefined, inset: 0 }
+        }
+        data-testid="offer-preview"
+        onLoad={(e) => {
+          const doc = e.currentTarget.contentDocument;
+          if (doc) handleExternalLinks(doc);
+        }}
+      />
+    </div>
   );
 }

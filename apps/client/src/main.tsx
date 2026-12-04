@@ -4,8 +4,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { useTranslation } from "react-i18next";
 
-import App from "./App";
+import { RouterProvider } from "@tanstack/react-router";
+
 import { AppProvider } from "./app/context";
+import { router } from "./app/router";
 import { Toaster } from "./components/ui/sonner";
 import { TooltipProvider } from "./components/ui/tooltip";
 import "./index.css";
@@ -39,7 +41,7 @@ createRoot(document.getElementById("root")!).render(
     <TooltipProvider>
       <AppProvider fallback={(error) => <Splash error={error} />}>
         <PrefsProvider>
-          <App />
+          <RouterProvider router={router} />
         </PrefsProvider>
       </AppProvider>
       <Toaster richColors position="top-center" />

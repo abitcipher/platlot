@@ -141,6 +141,11 @@
   width: 100%;
 }
 
+/* Folded filter panel: only the search field stays. */
+.filter-card[data-folded] .wx-filter-bar.wx-filter-bar > .wx-select {
+  display: none;
+}
+
 /* Below lg the table buttons sit in the filter card's corner: the search field
    keeps the first line beside them (--filter-actions is their measured width)
    and the dropdowns fill an even grid, two columns on a phone. */

@@ -1,5 +1,5 @@
 {
-  "version": "743e59b2e5257f280a283cbe2616f86bda06a4fdcee4bb53b3dc23b19ffbf695",
+  "version": "7701942abbf6e5648afcf332492cd8481b9a61d5ad2f95317bc1e4a067acc26d",
   "entities": [
     {
       "name": "admin_unit",
@@ -1011,6 +1011,10 @@
                 "type": "boolean",
                 "description": "Whether a collapsible summary panel is open"
               },
+              "filtersOpen": {
+                "type": "boolean",
+                "description": "Whether the filter panel shows all filters or only the search field"
+              },
               "editor": {
                 "enum": [
                   "sheet",
@@ -1038,6 +1042,13 @@
                   "menu"
                 ],
                 "description": "Top bar: buttons and the menu, or the menu only"
+              },
+              "offerPreview": {
+                "enum": [
+                  "tabs",
+                  "below"
+                ],
+                "description": "Offer preview on screens too narrow to show it beside the form: a separate tab, or below the form"
               }
             }
           }

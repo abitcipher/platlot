@@ -1,10 +1,13 @@
 import { FilterBar, FilterBuilder, type TFilterBarField, Willow as FilterWillow, WillowDark as FilterWillowDark, type IApi as FilterApi, type IFilterSet } from "@svar-ui/react-filter";
-import { Download, FileText, FileUp, Plus, Settings2, SlidersHorizontal, X } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Download, FileText, FileUp, Plus, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { useNavigate } from "@tanstack/react-router";
+
 import { useApp } from "@/app/context";
+import { AppHeader } from "@/app/shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,8 +20,6 @@ import { AppMenu, OfferItems, TransferItems, type MenuActions, type MenuState } 
 import { formatOf, ImportReportDialog, useDataTransfer } from "@/features/DataTransfer";
 import { StatsBar } from "@/features/StatsBar";
 import { PhotoGalleryHost } from "@/features/PhotoGallery";
-import { SyncBadge, SyncDialog } from "@/features/SyncPanel";
-import { UiSettings } from "@/features/UiSettings";
 import { exportCsv } from "@/grid/csv";
 import { acceptsDrop, dragPayload, newRowsFrom, readDrop } from "@/grid/dnd";
 import { applyFilters, columnLabel, displayRows, distinctOptions, filterFields, type DisplayRow, type GridColumnSpec, type GridSpec } from "@/grid/model";
@@ -32,6 +33,7 @@ import { offerHtml } from "@/offers/OfferDocument";
 import { OfferEditor } from "@/offers/OfferEditor";
 import { OffersList, useOffers } from "@/offers/OffersList";
 import { loadImages, printHtml } from "@/offers/print";
+import { useDarkMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { barValues } from "@/settings/filterbar";
 import { usePrefs } from "@/settings/prefs";
@@ -59,15 +61,6 @@ function SavedFilterBar({ fields, onChange }: { fields: TFilterBarField[]; onCha
   );
 }
 
-function useDarkMode(): [boolean, () => void] {
-  const [dark, setDark] = useState(() => localStorage.getItem("platlot.theme") === "dark");
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("platlot.theme", dark ? "dark" : "light");
-  }, [dark]);
-  return [dark, () => setDark((d) => !d)];
-}
-
 function addRule(set: IFilterSet | null, rule: { field: string; filter: string; value: unknown }): IFilterSet {
   const rules = [...(set?.rules ?? []), rule] as IFilterSet["rules"];
   return { glue: set?.glue ?? "and", rules };
@@ -84,7 +77,7 @@ async function copyRows(rows: DisplayRow[], label: (id: string) => string) {
   }
 }
 
-export default function App() {
+export default function ParcelsPage() {
   const { db, repo, refs, blobs, revision, notifyChanged } = useApp();
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -177,8 +170,7 @@ export default function App() {
   const [draggingOut, setDraggingOut] = useState(false);
   const [dropOver, setDropOver] = useState(false);
   const builder = useRef<FilterApi>(null);
-  const [uiOpen, setUiOpen] = useState(false);
-  const [syncOpen, setSyncOpen] = useState(false);
+  const navigate = useNavigate();
   const { pickFile, importFile, exportJson, exportSql, report, clearReport, busy } = useDataTransfer(grid);
 
   // Commercial offers (PDF): from a row, the selection, the shortlist or the filtered rows.
@@ -299,8 +291,8 @@ export default function App() {
     importFile: pickFile,
     exportData: (f) => (f === "csv" ? exportCsv(grid, rows, t) : f === "json" ? void exportJson() : void exportSql()),
     tableSettings: () => setSettingsOpen(true),
-    uiSettings: () => setUiOpen(true),
-    sync: () => setSyncOpen(true),
+    uiSettings: () => void navigate({ to: "/settings/$section", params: { section: "interface" } }),
+    sync: () => void navigate({ to: "/settings/$section", params: { section: "sync" } }),
     toggleDark,
   };
   const menuState: MenuState = {
@@ -313,73 +305,69 @@ export default function App() {
     busy,
   };
 
+  // Filters set in the dropdowns and ranges, hidden while the panel is folded.
+  const hiddenFilters = Object.keys(barValues(barFilter)).filter((k) => k !== "all").length + Object.keys(ranges ?? {}).length;
   const filtered = Boolean(barFilter?.rules?.length || advanced?.rules?.length || Object.keys(ranges ?? {}).length);
   const FilterTheme = dark ? FilterWillowDark : FilterWillow;
   if (!settings || !collection) return null;
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="bg-header text-header-foreground shadow-sm">
-        {/* One row: on phones all buttons are icons, below lg import/export and
-            the sync status too (names in their hints). */}
-        <div className="mx-auto flex max-w-[1800px] items-center gap-2 px-3 py-2.5 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-3">
-          <AppMenu a={menu} s={menuState} />
-          <div className="mr-auto min-w-0">
-            <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">{t("app.title")}</h1>
-          </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <AppHeader
+        menu={<AppMenu a={menu} s={menuState} />}
+        actions={
+          <>
+            {prefs.toolbar === "full" && (
+              <>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="secondary" data-testid="offers-menu" className="max-sm:px-2.5" title={t("offer.menu")} aria-label={t("offer.menu")}>
+                      <FileText /> <span className="hidden sm:inline">{t("offer.menu")}</span>
+                      {offers.length > 0 && <Badge variant="outline" className="ml-0.5 px-1.5">{offers.length}</Badge>}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <OfferItems a={menu} s={menuState} />
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="secondary" disabled={busy} data-testid="import-menu" className="max-2xl:px-2.5" title={t("action.import")} aria-label={t("action.import")}>
+                      <FileUp /> <span className="hidden 2xl:inline">{t("action.import")}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-72">
+                    <TransferItems kind="import" a={menu} s={menuState} />
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="secondary" disabled={busy} data-testid="export-menu" className="max-2xl:px-2.5" title={t("action.export")} aria-label={t("action.export")}>
+                      <Download /> <span className="hidden 2xl:inline">{t("action.export")}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-72">
+                    <TransferItems kind="export" a={menu} s={menuState} />
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
+            <Button
+              className="bg-warning text-black hover:bg-warning/90 max-sm:px-2.5"
+              title={t("action.add")}
+              aria-label={t("action.add")}
+              onClick={() => setEditing({ open: true, row: null })}
+            >
+              <Plus /> <span className="hidden sm:inline">{t("action.add")}</span>
+            </Button>
+          </>
+        }
+      />
 
-          <SyncBadge onOpen={() => setSyncOpen(true)} />
-
-          {prefs.toolbar === "full" && (
-            <>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" data-testid="offers-menu" className="max-sm:px-2.5" title={t("offer.menu")} aria-label={t("offer.menu")}>
-                    <FileText /> <span className="hidden sm:inline">{t("offer.menu")}</span>
-                    {offers.length > 0 && <Badge variant="outline" className="ml-0.5 px-1.5">{offers.length}</Badge>}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <OfferItems a={menu} s={menuState} />
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" disabled={busy} data-testid="import-menu" className="max-lg:px-2.5" title={t("action.import")} aria-label={t("action.import")}>
-                    <FileUp /> <span className="hidden lg:inline">{t("action.import")}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-72">
-                  <TransferItems kind="import" a={menu} s={menuState} />
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" disabled={busy} data-testid="export-menu" className="max-lg:px-2.5" title={t("action.export")} aria-label={t("action.export")}>
-                    <Download /> <span className="hidden lg:inline">{t("action.export")}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-72">
-                  <TransferItems kind="export" a={menu} s={menuState} />
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          )}
-          <Button
-            className="bg-warning text-black hover:bg-warning/90 max-sm:px-2.5"
-            title={t("action.add")}
-            aria-label={t("action.add")}
-            onClick={() => setEditing({ open: true, row: null })}
-          >
-            <Plus /> <span className="hidden sm:inline">{t("action.add")}</span>
-          </Button>
-        </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-[1800px] min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
+      <main className="mx-auto flex w-full max-w-[1800px] min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-6">
         <StatsBar rows={rows} mode={prefs.stats} open={prefs.statsOpen} onOpenChange={(open) => setPrefs({ statsOpen: open })} />
 
-        <Card className="filter-card relative gap-3 p-3" ref={filterCard}>
+        <Card className="filter-card relative gap-3 p-3" ref={filterCard} data-folded={prefs.filtersOpen ? undefined : ""}>
           <div className="flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
               <FilterTheme fonts={false}>
@@ -389,7 +377,7 @@ export default function App() {
                   onChange={(value) => onLayout((l) => ({ ...l, filterBar: value?.rules?.length ? value : null }))}
                 />
               </FilterTheme>
-              <div className="mt-2">
+              <div className={cn("mt-2", !prefs.filtersOpen && "hidden")}>
                 <RangeFilters grid={grid} rows={all} ranges={settings.ranges} mode={prefs.ranges} onChange={(r) => onLayout((l) => ({ ...l, ranges: r }))} />
               </div>
             </div>
@@ -413,6 +401,24 @@ export default function App() {
                   </DropdownMenuItem>
                 }
               />
+              <Button
+                variant="outline"
+                size="sm"
+                className="relative"
+                onClick={() => setPrefs({ filtersOpen: !prefs.filtersOpen })}
+                title={t(prefs.filtersOpen ? "filter.fold" : "filter.unfold")}
+                aria-label={t(prefs.filtersOpen ? "filter.fold" : "filter.unfold")}
+                aria-expanded={prefs.filtersOpen}
+                data-testid="filters-fold"
+              >
+                {prefs.filtersOpen ? <ChevronsDownUp /> : <ChevronsUpDown />}
+                {/* Folded with filters on: how many are hidden. */}
+                {!prefs.filtersOpen && hiddenFilters > 0 && (
+                  <Badge className="absolute -top-2 -right-2 h-4 min-w-4 px-1 text-[10px]" data-testid="hidden-filters">
+                    {hiddenFilters}
+                  </Badge>
+                )}
+              </Button>
               {filtered && (
                 <Button
                   variant="ghost"
@@ -523,8 +529,6 @@ export default function App() {
         onPrint={(offer) => void printOffer(offer)}
       />
 
-      <UiSettings open={uiOpen} onOpenChange={setUiOpen} />
-      <SyncDialog open={syncOpen} onOpenChange={setSyncOpen} />
       <PhotoGalleryHost />
       <TableSettings open={settingsOpen} onOpenChange={setSettingsOpen} grid={grid} layout={settings} onLayout={onLayout} />
 
