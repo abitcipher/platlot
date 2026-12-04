@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { dragPayload, writeDrag } from "./dnd";
 import { buildHeaders, type HeaderSpec } from "./headers";
 import { columnLabel, type DisplayRow, type GridColumnSpec, type GridSpec, detailsKey } from "./model";
+import { pageCount, Pager } from "./Pager";
 import { nextSort, ROW_HEIGHT, setColumn, type GridLayout } from "./settings";
 
 export type RowMenuAction = "edit" | "delete" | "filter-only" | "filter-exclude" | "filter-advanced" | "collect" | "copy" | "offer";
@@ -42,6 +43,10 @@ export interface ParcelGridProps {
   onMenu: (action: RowMenuAction, row: DisplayRow, column: GridColumnSpec | null, selected: DisplayRow[]) => void;
   onDragStart?: () => void;
   onDragEnd?: () => void;
+  /** The rows the user selected in the table (checkbox column or click / Ctrl / Shift). */
+  onSelectionChange?: (rows: DisplayRow[]) => void;
+  /** Changes when the filters or sort change: paging goes back to the first page. */
+  pageKey?: string;
 }
 
 const ACTIONS = "_actions";
@@ -84,6 +89,16 @@ export function ParcelGrid(props: ParcelGridProps) {
   // Handlers registered once in init() read the latest props through this ref.
   const latest = useRef(props);
   latest.current = props;
+
+  // Paging: the grid gets one page of rows; totals still count all of them.
+  const [paging, setPaging] = useState({ page: 1, key: props.pageKey });
+  if (paging.key !== props.pageKey) setPaging({ page: 1, key: props.pageKey });
+  const pages = pageCount(rows.length, layout.pageSize);
+  const page = Math.min(paging.key === props.pageKey ? paging.page : 1, pages);
+  const pageRows = useMemo(
+    () => (layout.pageSize ? rows.slice((page - 1) * layout.pageSize, page * layout.pageSize) : rows),
+    [rows, page, layout.pageSize],
+  );
 
   const selectedRows = useCallback((): DisplayRow[] => {
     const ids = api.current?.getState().selectedRows ?? [];
@@ -214,6 +229,8 @@ export function ParcelGrid(props: ParcelGridProps) {
         if (ev.key) update((l) => ({ ...l, sort: nextSort(l.sort, String(ev.key), Boolean(ev.add)) }));
         return false;
       });
+      // Selection changes arrive before the state updates; read it afterwards.
+      a.on("select-row", () => setTimeout(() => latest.current.onSelectionChange?.(selectedRows())));
       a.on("hide-column", (ev) => {
         const id = String(ev.id);
         if (id === ACTIONS) return;
@@ -234,7 +251,7 @@ export function ParcelGrid(props: ParcelGridProps) {
         });
       });
     },
-    [groupOf],
+    [groupOf, selectedRows],
   );
 
   // Right-click: remember the clicked column (the grid menu only reports the row).
@@ -266,13 +283,14 @@ export function ParcelGrid(props: ParcelGridProps) {
   return (
     <Theme fonts={false}>
       <div
-        className={cn("h-full", layout.wrap && "grid-wrap")}
+        className={cn("flex h-full flex-col", layout.wrap && "grid-wrap")}
         onContextMenuCapture={(e) => {
           const cell = (e.target as HTMLElement).closest("[data-col-id]");
           // SVAR writes ids into the DOM as ":<id>".
           clickedColumn.current = cell?.getAttribute("data-col-id")?.replace(/^:/, "") ?? null;
         }}
       >
+        <div className="min-h-0 flex-1">
         <ContextMenu
           api={menuApi}
           options={menuOptions}
@@ -294,7 +312,7 @@ export function ParcelGrid(props: ParcelGridProps) {
           <HeaderMenu api={menuApi} columns={menuColumns}>
             <Grid
               init={init}
-              data={rows}
+              data={pageRows}
               columns={columns}
               footer={layout.footer}
               autoRowHeight={layout.wrap}
@@ -310,6 +328,16 @@ export function ParcelGrid(props: ParcelGridProps) {
             />
           </HeaderMenu>
         </ContextMenu>
+        </div>
+        {layout.pageSize > 0 && (
+          <Pager
+            page={page}
+            pageSize={layout.pageSize}
+            total={rows.length}
+            onPage={(p) => setPaging({ page: p, key: props.pageKey })}
+            onPageSize={(size) => props.onLayout((l) => ({ ...l, pageSize: size }))}
+          />
+        )}
       </div>
     </Theme>
   );

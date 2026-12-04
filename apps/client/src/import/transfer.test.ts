@@ -5,6 +5,7 @@ import { BlobStore, memoryBytes } from "@/blobs/store";
 import { testDb } from "@/db/__tests__/testdb";
 import { loadRefs } from "@/db/refs";
 import type { GridSpec } from "@/grid/model";
+import { importSummary } from "@/features/DataTransfer";
 import { niceStep, sliderScale } from "@/grid/RangeFilters";
 import { restorePrefs, DEFAULT_PREFS } from "@/settings/prefs";
 import en from "@schemas/i18n/en.json";
@@ -91,7 +92,7 @@ describe("backups", () => {
     const [copy] = await fresh.repo.list("parcel");
     expect(copy).toMatchObject({ ...parcel, admin_unit_id: unit.id });
     // Importing the same file again changes nothing.
-    expect(await restoreRows(await rowsFromSql(fresh.db, sql), fresh.deps)).toMatchObject({ imported: 0, updated: 0 });
+    expect(await restoreRows(await rowsFromSql(fresh.db, sql), fresh.deps)).toMatchObject({ imported: 0, updated: 0, unchanged: 1 });
     expect((await db.query("SELECT to_regnamespace('platlot_import') AS s")).rows[0]).toEqual({ s: null });
   });
 
@@ -131,5 +132,17 @@ describe("slider scale", () => {
     expect(niceStep(11.88)).toBe(0.2);
     expect(sliderScale([0.12, 11.9987])).toEqual({ min: 0, max: 12, step: 0.2 });
     expect(sliderScale([5, 5])).toEqual({ min: 5, max: 6, step: 1 });
+  });
+});
+
+describe("import summary", () => {
+  it("lists only non-zero counts and does not call up-to-date records skipped", async () => {
+    const [uk] = await translators();
+    const issue = { index: 0, cadastre: "", reason: "" };
+    expect(importSummary(uk!, { imported: 0, unchanged: 26, skipped: [], warnings: [] })).toBe("Усі записи (26) уже актуальні — нічого не змінено.");
+    expect(importSummary(uk!, { imported: 2, updated: 1, unchanged: 23, skipped: [issue], warnings: [] })).toBe(
+      "Імпортовано: 2, оновлено: 1, уже актуальні: 23, пропущено: 1.",
+    );
+    expect(importSummary(uk!, { imported: 0, skipped: [], warnings: [] })).toBe("У файлі немає записів для імпорту.");
   });
 });

@@ -102,9 +102,9 @@ describe("importPrototypeBackup", () => {
     expect(report.imported).toBe(1);
     // The second copy brings the phone the first one lacked; the third brings nothing new.
     expect(report.updated).toBe(1);
-    expect(report.skipped.map((s) => s.index)).toEqual([2, 3]);
-    expect(report.skipped[0]!.reason).toMatch(/cadastre_number: вже існує/);
-    expect(report.skipped[1]!.reason).toMatch(/район/);
+    expect(report.unchanged).toBe(1);
+    expect(report.skipped.map((s) => s.index)).toEqual([3]);
+    expect(report.skipped[0]!.reason).toMatch(/район/);
     const [row] = await repo.list("parcel");
     expect(row!.owner_phones).toEqual(["+380504629382"]);
     expect(row!.internal_comment).toBe("Контакти: Вадим, дзвонити після 18:00");

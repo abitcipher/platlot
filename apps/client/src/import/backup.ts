@@ -167,8 +167,8 @@ export async function restoreRows(
   entities: Record<string, Row[]>,
   deps: { repo: Repository; blobs: BlobStore },
   files: Record<string, string> = {},
-): Promise<ImportReport & { updated: number }> {
-  const report = { imported: 0, updated: 0, skipped: [] as ImportReport["skipped"], warnings: [] as ImportReport["warnings"] };
+): Promise<ImportReport & { updated: number; unchanged: number }> {
+  const report = { imported: 0, updated: 0, unchanged: 0, skipped: [] as ImportReport["skipped"], warnings: [] as ImportReport["warnings"] };
   for (const [sha, url] of Object.entries(files)) {
     const ref = await deps.blobs.add(await (await fetch(url)).blob());
     if (ref.sha256 !== sha) report.warnings.push({ index: -1, cadastre: "", reason: `файл ${sha.slice(0, 12)}… пошкоджений` });
@@ -180,11 +180,13 @@ export async function restoreRows(
       try {
         const existing = row.id ? await deps.repo.get(e, String(row.id)) : null;
         if (existing && !existing.deleted_at && time(existing.updated_at) >= time(row.updated_at)) {
-          continue; // the same or a newer version is already here
+          report.unchanged++; // the same or a newer version is already here
+          continue;
         }
         const { changed, created } = await deps.repo.save(e, row);
         if (created) report.imported++;
         else if (changed.length) report.updated++;
+        else report.unchanged++;
       } catch (err) {
         if (!(err instanceof ValidationError)) throw err;
         report.skipped.push({

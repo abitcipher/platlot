@@ -199,6 +199,10 @@
           "type": "boolean",
           "description": "Long text wraps onto several lines; rows grow to fit"
         },
+        "pageSize": {
+          "enum": [0, 25, 50, 100],
+          "description": "Rows per page; 0 shows every row in one scrolling table"
+        },
         "frozen": {
           "type": "integer",
           "minimum": 0,

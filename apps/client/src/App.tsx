@@ -39,6 +39,25 @@ import gridJson from "@schemas/ui/parcel.grid.json";
 
 const grid = gridJson as GridSpec;
 
+/**
+ * SVAR FilterBar (2.6) reports an empty filter right after it mounts, whatever
+ * values its fields start with (its state starts as {} and a mount effect
+ * reports that), which would wipe the saved filter. That start-up report is
+ * always the first one, so it is skipped.
+ */
+function SavedFilterBar({ fields, onChange }: { fields: TFilterBarField[]; onChange: (value: IFilterSet | undefined) => void }) {
+  const startup = useRef(true);
+  return (
+    <FilterBar
+      fields={fields}
+      onChange={({ value }) => {
+        if (startup.current) startup.current = false;
+        else onChange(value);
+      }}
+    />
+  );
+}
+
 function useDarkMode(): [boolean, () => void] {
   const [dark, setDark] = useState(() => localStorage.getItem("platlot.theme") === "dark");
   useEffect(() => {
@@ -97,6 +116,7 @@ export default function App() {
   const label = useCallback((id: string) => columnLabel(t, grid, grid.columns.find((c) => c.id === id) ?? { id }), [t]);
 
   const barFilter = settings?.filterBar ?? null;
+  const settingsLoaded = Boolean(settings);
   const advanced = settings?.advancedFilter ?? null;
   const ranges = settings?.ranges;
   const rows = useMemo(() => {
@@ -104,6 +124,18 @@ export default function App() {
     const base = collected ? all.filter((r) => collected.has(r.id)) : all;
     return sortRows(applyFilters(base, fields, [barFilter, advanced, rangeFilter(ranges ?? {})]), settings?.sort ?? [], lang);
   }, [all, fields, barFilter, advanced, ranges, collection, settings?.sort, lang]);
+
+  // Paging returns to the first page when what the table shows changes.
+  const pageKey = useMemo(
+    () => JSON.stringify([barFilter, advanced, ranges, collection?.only, settings?.sort]),
+    [barFilter, advanced, ranges, collection?.only, settings?.sort],
+  );
+  // Rows selected in the table; ids of rows filtered away since then don't count.
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selected = useMemo(() => {
+    const ids = new Set(selectedIds);
+    return rows.filter((r) => ids.has(r.id));
+  }, [rows, selectedIds]);
 
   const barFields = useMemo<TFilterBarField[]>(() => {
     const values = barValues(barFilter);
@@ -120,9 +152,11 @@ export default function App() {
           ...(values[c.id] !== undefined ? { value: values[c.id] } : {}),
         })),
     ];
-    // Values are read only on (re)mount, so barFilter is deliberately not a dependency.
+    // Values are read only on (re)mount, so barFilter is deliberately not a
+    // dependency; but the saved settings load after the first render, and the
+    // bar must start from them (an empty bar would also overwrite them).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, t, barKey]);
+  }, [all, t, barKey, settingsLoaded]);
 
   const [editing, setEditing] = useState<{ open: boolean; row: StoredRow | null; draft?: Record<string, unknown>; note?: string }>({ open: false, row: null });
   const [drafts, setDrafts] = useState<string[]>([]);
@@ -247,6 +281,7 @@ export default function App() {
   const menu: MenuActions = {
     add: () => setEditing({ open: true, row: null }),
     offerFromFiltered: () => startOffer(rows),
+    offerFromSelected: () => startOffer(selected),
     offerFromCollection: () => startOffer(all.filter((r) => collection?.ids.includes(r.id))),
     openOffers: () => setOffersOpen(true),
     importFile: pickFile,
@@ -257,6 +292,7 @@ export default function App() {
   };
   const menuState: MenuState = {
     filtered: rows.length,
+    selected: selected.length,
     collected: collection?.ids.length ?? 0,
     offers: offers.length,
     hasRows: stored.length > 0,
@@ -336,10 +372,10 @@ export default function App() {
           <div className="flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
               <FilterTheme fonts={false}>
-                <FilterBar
+                <SavedFilterBar
                   key={barKey}
                   fields={barFields}
-                  onChange={({ value }) => onLayout((l) => ({ ...l, filterBar: value?.rules?.length ? value : null }))}
+                  onChange={(value) => onLayout((l) => ({ ...l, filterBar: value?.rules?.length ? value : null }))}
                 />
               </FilterTheme>
               <div className="mt-2">
@@ -436,6 +472,8 @@ export default function App() {
               onMenu={onMenu}
               onDragStart={() => setDraggingOut(true)}
               onDragEnd={() => setDraggingOut(false)}
+              onSelectionChange={(r) => setSelectedIds(r.map((x) => x.id))}
+              pageKey={pageKey}
             />
           )}
         </Card>

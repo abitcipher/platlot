@@ -22,6 +22,7 @@ import type { TransferFormat } from "./DataTransfer";
 export interface MenuActions {
   add: () => void;
   offerFromFiltered: () => void;
+  offerFromSelected: () => void;
   offerFromCollection: () => void;
   openOffers: () => void;
   importFile: (format: TransferFormat) => void;
@@ -33,6 +34,8 @@ export interface MenuActions {
 
 export interface MenuState {
   filtered: number;
+  /** Rows selected in the table. */
+  selected: number;
   collected: number;
   offers: number;
   hasRows: boolean;
@@ -47,6 +50,9 @@ export function OfferItems({ a, s }: { a: MenuActions; s: MenuState }) {
   const { t } = useTranslation();
   return (
     <>
+      <DropdownMenuItem disabled={!s.selected} onSelect={a.offerFromSelected} data-offer="selected">
+        {t("offer.from_selected", { count: s.selected })}
+      </DropdownMenuItem>
       <DropdownMenuItem disabled={!s.filtered} onSelect={a.offerFromFiltered}>
         {t("offer.from_filtered", { count: s.filtered })}
       </DropdownMenuItem>

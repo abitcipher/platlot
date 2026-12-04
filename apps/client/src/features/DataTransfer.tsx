@@ -2,6 +2,7 @@
 // - JSON: Platlot backup (rows + photos), or the HTML prototype's backup;
 // - SQL: INSERT statements (Platlot export);
 // - CSV: the table export, or any CSV with known column names.
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -41,7 +42,7 @@ export function formatOf(name: string): TransferFormat | null {
 export function useDataTransfer(grid: GridSpec) {
   const { db, repo, refs, blobs, notifyChanged } = useApp();
   const { t, i18n } = useTranslation();
-  const [report, setReport] = useState<(ImportReport & { updated?: number }) | null>(null);
+  const [report, setReport] = useState<ImportReport | null>(null);
   const [busy, setBusy] = useState(false);
 
   const run = async (name: string, job: () => Promise<void>) => {
@@ -62,7 +63,7 @@ export function useDataTransfer(grid: GridSpec) {
     run(file.name, async () => {
       const format = formatOf(file.name);
       const text = await file.text();
-      let result: ImportReport & { updated?: number };
+      let result: ImportReport;
       if (format === "json") {
         const data: unknown = JSON.parse(text);
         result = isBackup(data) ? await restoreRows(data.entities, { repo, blobs }, data.blobs) : await importPrototypeBackup(data, { repo, refs, blobs });
@@ -77,13 +78,7 @@ export function useDataTransfer(grid: GridSpec) {
         throw new Error(t("drop.unsupported", { name: file.name }));
       }
       notifyChanged();
-      toast.success(
-        !result.imported && !result.updated && !result.skipped.length
-          ? t("import.nothing_new")
-          : result.updated
-          ? t("import.done_updated", { imported: result.imported, updated: result.updated, skipped: result.skipped.length })
-          : t("import.done", { imported: result.imported, skipped: result.skipped.length }),
-      );
+      toast.success(importSummary(t, result));
       if (result.skipped.length || result.warnings.length) setReport(result);
     });
 
@@ -111,7 +106,23 @@ export function useDataTransfer(grid: GridSpec) {
   return { pickFile, importFile, exportJson, exportSql, report, clearReport: () => setReport(null), busy };
 }
 
-export function ImportReportDialog({ report, onClose }: { report: (ImportReport & { updated?: number }) | null; onClose: () => void }) {
+/**
+ * "Імпортовано: 2, оновлено: 1, уже актуальні: 23": only the counts that are
+ * not zero. Records that are already up to date are not "skipped": skipped
+ * means a record could not be imported.
+ */
+export function importSummary(t: TFunction, r: ImportReport): string {
+  const counts = { imported: r.imported, updated: r.updated ?? 0, unchanged: r.unchanged ?? 0, skipped: r.skipped.length };
+  if (!counts.imported && !counts.updated && !counts.skipped) {
+    return counts.unchanged ? t("import.all_current", { count: counts.unchanged }) : t("import.nothing_new");
+  }
+  const parts = Object.entries(counts)
+    .filter(([key, n]) => n || key === "imported")
+    .map(([key, n]) => t(`import.part.${key}`, { count: n }));
+  return `${parts.join(", ")}.`;
+}
+
+export function ImportReportDialog({ report, onClose }: { report: ImportReport | null; onClose: () => void }) {
   const { t } = useTranslation();
   const sections = [
     { title: t("import.skipped_title"), items: report?.skipped ?? [], tone: "text-destructive" },
@@ -122,9 +133,7 @@ export function ImportReportDialog({ report, onClose }: { report: (ImportReport 
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {report?.updated
-              ? t("import.done_updated", { imported: report.imported, updated: report.updated, skipped: report.skipped.length })
-              : t("import.done", { imported: report?.imported ?? 0, skipped: report?.skipped.length ?? 0 })}
+            {report && importSummary(t, report)}
           </DialogTitle>
           <DialogDescription className="sr-only">{t("action.import")}</DialogDescription>
         </DialogHeader>

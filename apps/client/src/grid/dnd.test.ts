@@ -52,5 +52,8 @@ describe("filter bar values", () => {
     };
     expect(barValues(set as never)).toEqual({ all: "Ірп", raion: "Бучанський район" });
     expect(barValues(null)).toEqual({});
+    // The search alone: the whole set is the "or" group (it used to be lost on reload).
+    const search = { glue: "or", rules: ["owner_name", "cadastre_number"].map((field) => ({ field, type: "text", filter: "contains", value: "Kyiv" })) };
+    expect(barValues(search as never)).toEqual({ all: "Kyiv" });
   });
 });

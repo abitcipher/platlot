@@ -1,4 +1,5 @@
 import { bootStep } from "./lib/desktop-log";
+import "./lib/external-links";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { useTranslation } from "react-i18next";

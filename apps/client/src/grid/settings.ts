@@ -15,6 +15,9 @@ export interface ColumnState {
   width?: number;
 }
 
+export const PAGE_SIZES = [0, 25, 50, 100] as const;
+export type PageSize = (typeof PAGE_SIZES)[number];
+
 export interface GridLayout {
   columns: ColumnState[];
   collapsed: string[];
@@ -28,6 +31,8 @@ export interface GridLayout {
   footer: boolean;
   /** Long text wraps onto several lines and rows grow to fit. */
   wrap: boolean;
+  /** Rows per page; 0 = no paging, every row in one scrolling table. */
+  pageSize: PageSize;
   /** Data columns frozen on the left (after the actions column). */
   frozen: number;
 }
@@ -61,6 +66,7 @@ export function defaultSettings(grid: GridSpec): GridSettings {
     density: "normal",
     footer: true,
     wrap: false,
+    pageSize: 50,
     frozen: 0,
     views: [],
     activeView: null,
@@ -100,6 +106,7 @@ function mergeLayout(grid: GridSpec, saved: Partial<GridLayout> | undefined, bas
     density: saved?.density ?? base.density,
     footer: saved?.footer ?? base.footer,
     wrap: saved?.wrap ?? base.wrap,
+    pageSize: saved?.pageSize ?? base.pageSize,
     frozen: saved?.frozen ?? base.frozen,
   };
 }

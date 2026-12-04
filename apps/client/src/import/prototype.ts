@@ -49,6 +49,8 @@ export interface ImportReport {
   imported: number;
   /** Already there: empty fields were filled in from the file (nothing is overwritten). */
   updated?: number;
+  /** Already there and nothing to add: left as they are. */
+  unchanged?: number;
   skipped: ImportIssue[];
   /** Imported, but with something the user should check. */
   warnings: ImportIssue[];
@@ -194,7 +196,7 @@ export async function importRecords(
         Object.entries(values).filter(([k, v]) => k !== "created_at" && isEmpty(existing[k]) && !isEmpty(v)),
       );
       if (!Object.keys(patch).length) {
-        skip("cadastre_number: вже існує");
+        report.unchanged = (report.unchanged ?? 0) + 1;
         continue;
       }
       try {

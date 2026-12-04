@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: core APIs and writing to the app log",
+  "description": "Main window: core APIs, writing to the app log and opening external links",
   "windows": [
     "main"
   ],
   "permissions": [
     "core:default",
-    "log:default"
+    "log:default",
+    "opener:default"
   ]
 }

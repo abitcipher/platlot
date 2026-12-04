@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { columnLabel, type GridSpec } from "./model";
-import { defaultSettings, layoutOf, moveColumn, setColumn, type Density, type GridLayout } from "./settings";
+import { defaultSettings, layoutOf, moveColumn, setColumn, PAGE_SIZES, type Density, type GridLayout, type PageSize } from "./settings";
 
 export function TableSettings(props: {
   open: boolean;
@@ -65,6 +65,21 @@ export function TableSettings(props: {
                   {[0, 1, 2, 3, 4].map((n) => (
                     <SelectItem key={n} value={String(n)}>
                       {n === 0 ? t("table.frozen_none") : t("table.frozen_n", { count: n })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("table.page_size")}</Label>
+              <Select value={String(layout.pageSize)} onValueChange={(v) => onLayout((l) => ({ ...l, pageSize: Number(v) as PageSize }))}>
+                <SelectTrigger className="w-full" data-setting="pageSize">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZES.map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      {n === 0 ? t("table.page_all") : t("table.page_n", { count: n })}
                     </SelectItem>
                   ))}
                 </SelectContent>

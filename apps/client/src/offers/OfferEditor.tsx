@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ValidationError } from "@/db/validation";
 import { EntityForm, type FormData } from "@/forms/EntityForm";
 import { Thumb } from "@/forms/renderers";
+import { handleExternalLinks } from "@/lib/external-links";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import uischema from "@schemas/ui/offer.form.json";
@@ -257,6 +258,10 @@ export function OfferEditor(props: {
               sandbox="allow-same-origin"
               className="h-full w-full rounded-md border bg-white shadow-sm"
               data-testid="offer-preview"
+              onLoad={(e) => {
+                const doc = e.currentTarget.contentDocument;
+                if (doc) handleExternalLinks(doc);
+              }}
             />
           </div>
         </div>
