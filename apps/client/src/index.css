@@ -141,6 +141,24 @@
   width: 100%;
 }
 
+/* Below lg the table buttons sit in the filter card's corner: the search field
+   keeps the first line beside them (--filter-actions is their measured width)
+   and the dropdowns fill an even grid, two columns on a phone. */
+@media (width < 64rem) {
+  .filter-card .wx-filter-bar.wx-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  }
+  .filter-card .wx-filter-bar.wx-filter-bar > .wx-text {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin-right: calc(var(--filter-actions, 0px) + 0.5rem);
+  }
+  .filter-card .wx-filter-bar.wx-filter-bar > .wx-select {
+    min-width: 0;
+  }
+}
+
 /* Drag image for rows dragged out of the table (rendered off-screen). */
 .dnd-ghost {
   position: fixed;

@@ -59,8 +59,11 @@ CREATE TABLE IF NOT EXISTS blob (
   size bigint NOT NULL CHECK (size >= 0),
   state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'stored')),
   created_at timestamptz NOT NULL DEFAULT now(),
-  stored_at timestamptz
+  stored_at timestamptz,
+  -- A small preview (JPEG) is stored next to the original.
+  thumb_stored boolean NOT NULL DEFAULT false
 );
+ALTER TABLE blob ADD COLUMN IF NOT EXISTS thumb_stored boolean NOT NULL DEFAULT false;
 
 -- admin_unit (Reference, sync: Pull)
 CREATE TABLE IF NOT EXISTS "ref_admin_unit" (

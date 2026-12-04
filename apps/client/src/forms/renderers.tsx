@@ -37,6 +37,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { tr, type RefRow } from "@/db/refs";
+import { openGallery } from "@/features/PhotoGallery";
 import { cn } from "@/lib/utils";
 
 const NONE = "__none__";
@@ -320,7 +321,6 @@ const NumberControl = withJsonFormsControlProps((p) => {
   useEffect(() => {
     const parsed = parseDecimal(text);
     if (parsed !== value && !(parsed === null && value == null)) setText(value == null ? "" : String(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
   if (!p.visible) return null;
   const formData = (ctx.core?.data ?? {}) as Record<string, unknown>;
@@ -634,17 +634,21 @@ interface Photo {
 }
 
 export function Thumb({ sha256, alt }: { sha256: string; alt: string }) {
-  const { blobs } = useApp();
+  const { blobs, revision } = useApp();
   const [url, setUrl] = useState<string | null>(null);
+  // Until the picture is found, look again when synced data or photos arrive.
+  const retry = url ? 0 : revision;
   useEffect(() => {
     let objectUrl: string | null = null;
-    void blobs.get(sha256).then((b) => {
-      if (b) setUrl((objectUrl = URL.createObjectURL(b)));
+    let live = true;
+    void blobs.preview(sha256).then((b) => {
+      if (b && live) setUrl((objectUrl = URL.createObjectURL(b)));
     });
     return () => {
+      live = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [blobs, sha256]);
+  }, [blobs, sha256, retry]);
   return url ? (
     <img src={url} alt={alt} className="aspect-[4/3] w-full rounded-md object-cover" />
   ) : (
@@ -679,7 +683,9 @@ const BlobGalleryControl = withJsonFormsControlProps((p) => {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {photos.map((ph, i) => (
           <figure key={ph.sha256} className="group relative flex flex-col gap-1.5 rounded-lg border bg-card p-1.5">
-            <Thumb sha256={ph.sha256} alt={ph.caption ?? ""} />
+            <button type="button" className="cursor-zoom-in rounded-md" onClick={() => openGallery(photos, i)} aria-label={t("photos.view")}>
+              <Thumb sha256={ph.sha256} alt={ph.caption ?? ""} />
+            </button>
             <Input
               className="h-8 text-xs"
               placeholder={t("photos.caption")}

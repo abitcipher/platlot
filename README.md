@@ -1,4 +1,6 @@
-# platlot
+<p align="center"><img src="assets/brand/logo.svg" width="166" height="166" alt="MEM logo"></p>
+
+## Plat Lot
 
 Registry of land parcels (Kyiv and Kyiv oblast to start): offline-first apps for
 macOS, Windows, Linux, Android and iPhone, with optional sync to a self-hosted

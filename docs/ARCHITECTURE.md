@@ -184,11 +184,26 @@ strings. Libraries: `ciborium` (Rust), `cbor-x` (TypeScript).
 
 1. A photo is stored on the device under its SHA-256 and recorded in
    `blob_local`; the parcel keeps only `{sha256, mime, caption}`.
-2. When online, the server issues a pre-signed upload URL for RustFS, the
-   client uploads directly, and the server checks the hash and marks the blob
-   `stored`. Identical files are stored once.
-3. Thumbnails are made by the server after upload. Downloads use pre-signed GET
-   URLs and are cached on the device.
+2. After the data, the device asks `POST /blobs/missing` which of the photos
+   its rows refer to the server lacks, and uploads them (`PUT /blobs/{sha}`)
+   with a small JPEG preview it makes itself (`?kind=thumb`). The server checks
+   type, size and hash before storing; identical files are stored once,
+   whichever device sends them.
+3. Devices never see storage credentials: the server reads and writes RustFS
+   itself, and `GET /blobs/{sha}` serves a file only to devices whose workspace
+   has a row that refers to it.
+4. Each device chooses which photos it keeps (Sync window → Photos):
+   - **All photos** (default): downloaded in the background after the data;
+     available offline.
+   - **Previews, photos on demand**: previews of all photos; a full photo is
+     downloaded when opened (or printed, exported) and then kept.
+   - **From the server only**: nothing is kept; photos are shown from the
+     server while online.
+
+   Photos taken on the device are always kept and uploaded, in every mode.
+5. Photo transfer runs within a time budget per sync, so data changes are not
+   held up; refused files are reported in the Sync window. Without
+   `S3_ENDPOINT` the server does not store photos and devices keep their own.
 
 ## Local data safety
 

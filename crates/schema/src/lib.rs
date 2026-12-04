@@ -29,7 +29,10 @@ pub fn generate(schemas_root: &Path) -> Result<Vec<Output>> {
     let registry = Registry::load(schemas_root)?;
     let validators = Validators::new(&registry)?;
     let seeds = seed::load(schemas_root, &registry, &validators)?;
-    let file = |path: &str, content: String| Output { path: PathBuf::from(path), content };
+    let file = |path: &str, content: String| Output {
+        path: PathBuf::from(path),
+        content,
+    };
     Ok(vec![
         file("manifest.json", manifest::json(&registry)),
         file("sql/server.sql", sql::ddl(&registry, sql::Target::Server)),

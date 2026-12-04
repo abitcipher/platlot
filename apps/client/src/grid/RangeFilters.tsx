@@ -68,7 +68,7 @@ export function RangeFilters(props: {
     );
   }
   return (
-    <div className="flex flex-wrap gap-2" data-testid="range-filters" data-mode="fields">
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*]:justify-between sm:[&>*]:justify-center" data-testid="range-filters" data-mode="fields">
       {columns.map((col) => (
         <RangeButton key={col.id} grid={grid} col={col} rows={props.rows} value={ranges[col.id] ?? {}} onChange={(r) => set(col.id, r)} />
       ))}

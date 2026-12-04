@@ -141,7 +141,8 @@ impl Entity {
     }
 
     pub fn id_field(&self) -> &Field {
-        self.field("id").expect("registry validation guarantees an id field")
+        self.field("id")
+            .expect("registry validation guarantees an id field")
     }
 
     pub fn synced(&self) -> bool {
@@ -177,19 +178,28 @@ impl Registry {
             }
         }
         files.sort();
-        ensure!(!files.is_empty(), "no *.schema.json files under {}", root.display());
+        ensure!(
+            !files.is_empty(),
+            "no *.schema.json files under {}",
+            root.display()
+        );
 
         let mut hasher = <sha2::Sha256 as sha2::Digest>::new();
         // Devices re-run the DDL only when the version changes, so it must change
         // with the generator's output too, not only with the schemas.
-        sha2::Digest::update(&mut hasher, format!("ddl-revision:{DDL_REVISION}\n").as_bytes());
+        sha2::Digest::update(
+            &mut hasher,
+            format!("ddl-revision:{DDL_REVISION}\n").as_bytes(),
+        );
         let mut entities = Vec::new();
         for path in files {
-            let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+            let text =
+                fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
             sha2::Digest::update(&mut hasher, text.as_bytes());
-            let schema: Value =
-                serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
-            let entity = parse_entity(schema, path.clone()).with_context(|| format!("in {}", path.display()))?;
+            let schema: Value = serde_json::from_str(&text)
+                .with_context(|| format!("parsing {}", path.display()))?;
+            let entity = parse_entity(schema, path.clone())
+                .with_context(|| format!("in {}", path.display()))?;
             entities.push(entity);
         }
         let version = hex::encode(sha2::Digest::finalize(hasher));
@@ -207,14 +217,36 @@ impl Registry {
         let mut tables = BTreeSet::new();
         for e in &self.entities {
             let name = &e.spec.name;
-            ensure!(tables.insert(e.spec.table.as_str()), "table {} is used twice", e.spec.table);
-            ensure!(is_identifier(&e.spec.table), "{name}: bad table name {}", e.spec.table);
-            let id = e.field("id").with_context(|| format!("{name}: no id property"))?;
-            ensure!(id.required && !id.nullable, "{name}: id must be required and non-null");
-            ensure!(e.field(&e.spec.display).is_some(), "{name}: display field {} not found", e.spec.display);
+            ensure!(
+                tables.insert(e.spec.table.as_str()),
+                "table {} is used twice",
+                e.spec.table
+            );
+            ensure!(
+                is_identifier(&e.spec.table),
+                "{name}: bad table name {}",
+                e.spec.table
+            );
+            let id = e
+                .field("id")
+                .with_context(|| format!("{name}: no id property"))?;
+            ensure!(
+                id.required && !id.nullable,
+                "{name}: id must be required and non-null"
+            );
+            ensure!(
+                e.field(&e.spec.display).is_some(),
+                "{name}: display field {} not found",
+                e.spec.display
+            );
             if let Some(tree) = &e.spec.tree {
-                let f = e.field(tree).with_context(|| format!("{name}: tree field {tree} not found"))?;
-                ensure!(f.reference.as_deref() == Some(name), "{name}: tree field {tree} must reference {name}");
+                let f = e
+                    .field(tree)
+                    .with_context(|| format!("{name}: tree field {tree} not found"))?;
+                ensure!(
+                    f.reference.as_deref() == Some(name),
+                    "{name}: tree field {tree} must reference {name}"
+                );
             }
             for key in &e.spec.order {
                 let col = key.trim_start_matches('-');
@@ -224,19 +256,38 @@ impl Registry {
                 );
             }
             if e.spec.kind == Kind::Reference {
-                ensure!(e.spec.sync.direction != Direction::Both, "{name}: reference data cannot sync both ways");
+                ensure!(
+                    e.spec.sync.direction != Direction::Both,
+                    "{name}: reference data cannot sync both ways"
+                );
             }
             for f in &e.fields {
-                ensure!(is_identifier(&f.name), "{name}: bad property name {}", f.name);
+                ensure!(
+                    is_identifier(&f.name),
+                    "{name}: bad property name {}",
+                    f.name
+                );
                 if let Some(old) = &f.replaces {
-                    ensure!(is_identifier(old), "{name}.{}: bad x-replaces name {old}", f.name);
-                    ensure!(e.field(old).is_none(), "{name}.{}: replaced column {old} is still a property", f.name);
-                    ensure!(f.nullable || f.default.is_some(), "{name}.{}: a replacing field must be nullable or have a default", f.name);
+                    ensure!(
+                        is_identifier(old),
+                        "{name}.{}: bad x-replaces name {old}",
+                        f.name
+                    );
+                    ensure!(
+                        e.field(old).is_none(),
+                        "{name}.{}: replaced column {old} is still a property",
+                        f.name
+                    );
+                    ensure!(
+                        f.nullable || f.default.is_some(),
+                        "{name}.{}: a replacing field must be nullable or have a default",
+                        f.name
+                    );
                 }
                 let Some(target) = &f.reference else { continue };
-                let t = self
-                    .entity(target)
-                    .with_context(|| format!("{name}.{}: references unknown entity {target}", f.name))?;
+                let t = self.entity(target).with_context(|| {
+                    format!("{name}.{}: references unknown entity {target}", f.name)
+                })?;
                 ensure!(
                     t.id_field().sql_type == f.sql_type,
                     "{name}.{}: type {} does not match {target}.id type {}",
@@ -245,7 +296,11 @@ impl Registry {
                     t.id_field().sql_type
                 );
                 if e.spec.kind == Kind::Reference {
-                    ensure!(t.spec.kind == Kind::Reference, "{name}.{}: reference data may only point to reference data", f.name);
+                    ensure!(
+                        t.spec.kind == Kind::Reference,
+                        "{name}.{}: reference data may only point to reference data",
+                        f.name
+                    );
                 }
             }
         }
@@ -265,7 +320,10 @@ pub fn is_identifier(s: &str) -> bool {
 
 fn parse_entity(schema: Value, source: PathBuf) -> Result<Entity> {
     let spec: EntitySpec = serde_json::from_value(
-        schema.get("x-entity").cloned().context("missing x-entity")?,
+        schema
+            .get("x-entity")
+            .cloned()
+            .context("missing x-entity")?,
     )
     .context("invalid x-entity")?;
     ensure!(is_identifier(&spec.name), "bad entity name {}", spec.name);
@@ -288,13 +346,23 @@ fn parse_entity(schema: Value, source: PathBuf) -> Result<Entity> {
     let mut fields = Vec::new();
     for (name, raw) in props {
         let prop = resolve_local_ref(&schema, raw)?;
-        fields.push(parse_field(name, prop, required.contains(name.as_str()))
-            .with_context(|| format!("property {name}"))?);
+        fields.push(
+            parse_field(name, prop, required.contains(name.as_str()))
+                .with_context(|| format!("property {name}"))?,
+        );
     }
     for name in &required {
-        ensure!(props.contains_key(*name), "required property {name} is not defined");
+        ensure!(
+            props.contains_key(*name),
+            "required property {name} is not defined"
+        );
     }
-    Ok(Entity { spec, fields, schema, source })
+    Ok(Entity {
+        spec,
+        fields,
+        schema,
+        source,
+    })
 }
 
 /// Follows a `{"$ref": "#/$defs/..."}` inside the same document.
@@ -305,12 +373,16 @@ fn resolve_local_ref<'a>(root: &'a Value, prop: &'a Value) -> Result<&'a Value> 
     let pointer = reference
         .strip_prefix('#')
         .with_context(|| format!("only local $ref is supported, got {reference}"))?;
-    root.pointer(pointer).with_context(|| format!("$ref {reference} not found"))
+    root.pointer(pointer)
+        .with_context(|| format!("$ref {reference} not found"))
 }
 
 fn parse_field(name: &str, prop: &Value, required: bool) -> Result<Field> {
     let (json_type, nullable_by_type) = json_type(prop)?;
-    let format = prop.get("format").and_then(Value::as_str).map(str::to_owned);
+    let format = prop
+        .get("format")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
     let i18n = prop.get("x-i18n").and_then(Value::as_bool).unwrap_or(false);
     let reference = prop.get("x-ref").and_then(Value::as_str).map(str::to_owned);
     let sql_override = prop.get("x-sql").and_then(Value::as_str).map(str::to_owned);
@@ -333,7 +405,13 @@ fn parse_field(name: &str, prop: &Value, required: bool) -> Result<Field> {
     let enum_values = prop
         .get("enum")
         .and_then(Value::as_array)
-        .map(|values| values.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+        .map(|values| {
+            values
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
         .unwrap_or_default();
 
     let index = match prop.get("x-index") {
@@ -365,11 +443,20 @@ fn parse_field(name: &str, prop: &Value, required: bool) -> Result<Field> {
         index,
         enum_values,
         i18n,
-        sensitive: prop.get("x-sensitive").and_then(Value::as_bool).unwrap_or(false),
-        scale: prop.get("x-scale").and_then(Value::as_u64).map(|s| s as u32),
+        sensitive: prop
+            .get("x-sensitive")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        scale: prop
+            .get("x-scale")
+            .and_then(Value::as_u64)
+            .map(|s| s as u32),
         blob,
         default,
-        replaces: prop.get("x-replaces").and_then(Value::as_str).map(str::to_owned),
+        replaces: prop
+            .get("x-replaces")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
     })
 }
 
@@ -399,20 +486,31 @@ fn json_type(prop: &Value) -> Result<(JsonType, bool)> {
 
 /// Topological sort so referenced tables are created and seeded first.
 fn order_by_dependencies(entities: Vec<Entity>) -> Result<Vec<Entity>> {
-    let mut pending: BTreeMap<String, Entity> =
-        entities.into_iter().map(|e| (e.spec.name.clone(), e)).collect();
+    let mut pending: BTreeMap<String, Entity> = entities
+        .into_iter()
+        .map(|e| (e.spec.name.clone(), e))
+        .collect();
     let mut ordered: Vec<Entity> = Vec::new();
     while !pending.is_empty() {
         let ready: Vec<String> = pending
             .values()
             .filter(|e| {
-                e.fields.iter().filter_map(|f| f.reference.as_deref()).all(|r| {
-                    r == e.spec.name || ordered.iter().any(|o| o.spec.name == r) || !pending.contains_key(r)
-                })
+                e.fields
+                    .iter()
+                    .filter_map(|f| f.reference.as_deref())
+                    .all(|r| {
+                        r == e.spec.name
+                            || ordered.iter().any(|o| o.spec.name == r)
+                            || !pending.contains_key(r)
+                    })
             })
             .map(|e| e.spec.name.clone())
             .collect();
-        ensure!(!ready.is_empty(), "reference cycle between {:?}", pending.keys().collect::<Vec<_>>());
+        ensure!(
+            !ready.is_empty(),
+            "reference cycle between {:?}",
+            pending.keys().collect::<Vec<_>>()
+        );
         for name in ready {
             ordered.push(pending.remove(&name).expect("name came from pending"));
         }

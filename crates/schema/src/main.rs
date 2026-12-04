@@ -25,7 +25,9 @@ fn run() -> Result<ExitCode> {
     let mut schemas = PathBuf::from("schemas");
     let mut out = PathBuf::from("generated");
     while let Some(flag) = args.next() {
-        let value = args.next().with_context(|| format!("{flag} needs a value"))?;
+        let value = args
+            .next()
+            .with_context(|| format!("{flag} needs a value"))?;
         match flag.as_str() {
             "--schemas" => schemas = value.into(),
             "--out" => out = value.into(),
@@ -39,7 +41,8 @@ fn run() -> Result<ExitCode> {
             for f in &files {
                 let path = out.join(&f.path);
                 fs::create_dir_all(path.parent().expect("output paths have a parent"))?;
-                fs::write(&path, &f.content).with_context(|| format!("writing {}", path.display()))?;
+                fs::write(&path, &f.content)
+                    .with_context(|| format!("writing {}", path.display()))?;
                 println!("wrote {}", path.display());
             }
             Ok(ExitCode::SUCCESS)
@@ -47,14 +50,20 @@ fn run() -> Result<ExitCode> {
         "check" => {
             let stale: Vec<String> = files
                 .iter()
-                .filter(|f| fs::read_to_string(out.join(&f.path)).ok().as_deref() != Some(f.content.as_str()))
+                .filter(|f| {
+                    fs::read_to_string(out.join(&f.path)).ok().as_deref()
+                        != Some(f.content.as_str())
+                })
                 .map(|f| f.path.display().to_string())
                 .collect();
             if stale.is_empty() {
                 println!("generated/ is up to date");
                 Ok(ExitCode::SUCCESS)
             } else {
-                eprintln!("out of date: {}\nrun: cargo run -p platlot-schema -- generate", stale.join(", "));
+                eprintln!(
+                    "out of date: {}\nrun: cargo run -p platlot-schema -- generate",
+                    stale.join(", ")
+                );
                 Ok(ExitCode::FAILURE)
             }
         }

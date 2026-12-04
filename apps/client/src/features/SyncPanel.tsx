@@ -1,7 +1,7 @@
 // Server sync: the status badge in the top bar and the sync window.
 // Not connected: create the team workspace (admin password) or join one with
 // an invite code. Connected: status, sync now, invites and devices (admin),
-// problems to review, disconnect.
+// photos (what this device keeps), problems to review, disconnect.
 import { AlertTriangle, Cloud, CloudOff, Copy, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { TFunction } from "i18next";
@@ -14,13 +14,15 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isDesktop } from "@/lib/desktop-log";
 import { cn } from "@/lib/utils";
 import { SyncError, type DeviceRow } from "@/sync/api";
-import { createSharedWorkspace, disconnect, joinWorkspace, resendEverything } from "@/sync/engine";
+import { PHOTO_MODES, type PhotoMode } from "@/blobs/store";
+import { createSharedWorkspace, disconnect, joinWorkspace, resendEverything, savePhotoMode } from "@/sync/engine";
 
 const time = (iso: string | null | undefined, lang: string) =>
   iso ? new Date(iso).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" }) : "—";
@@ -244,6 +246,44 @@ function Connected({ onClose }: { onClose: () => void }) {
       {s.error && s.state !== "ok" && <p className="text-sm text-destructive">{s.error}</p>}
       {s.state === "unauthorized" && <p className="text-sm text-muted-foreground">{t("sync.unauthorized_hint")}</p>}
       {s.schemaMismatch && <p className="text-sm text-amber-700 dark:text-amber-400">{t("sync.schema_mismatch")}</p>}
+
+      <section className="space-y-2">
+        <Separator />
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="sync-photos" className="text-sm font-medium">
+            {t("sync.photos")}
+          </Label>
+          <Select
+            value={sync.photoMode}
+            disabled={s.serverPhotos === false}
+            onValueChange={async (v) => {
+              await savePhotoMode(db, v as PhotoMode);
+              await reloadSync();
+            }}
+          >
+            <SelectTrigger id="sync-photos" className="w-56" data-testid="sync-photos">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PHOTO_MODES.map((m) => (
+                <SelectItem key={m} value={m}>
+                  {t(`sync.photos_${m}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {s.serverPhotos === false ? t("sync.photos_no_server") : t(`sync.photos_${sync.photoMode}_hint`)}
+        </p>
+        {s.photos && s.photos.toUpload + s.photos.toDownload > 0 && (
+          <p className="text-xs" data-testid="sync-photos-progress">
+            {t("sync.photos_progress", { up: s.photos.toUpload, down: s.photos.toDownload })}
+          </p>
+        )}
+        {!!s.photos?.failed && <p className="text-xs text-amber-700 dark:text-amber-400">{t("sync.photos_failed", { count: s.photos.failed })}</p>}
+        {s.photoError && <p className="text-xs text-destructive">{s.photoError}</p>}
+      </section>
 
       {sync.admin && (
         <section className="space-y-2">

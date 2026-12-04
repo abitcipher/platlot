@@ -123,6 +123,14 @@
       "total": "sum"
     },
     {
+      "id": "description",
+      "width": 260
+    },
+    {
+      "id": "internal_comment",
+      "width": 240
+    },
+    {
       "id": "map_url",
       "width": 90,
       "as": "link"

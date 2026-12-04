@@ -39,7 +39,10 @@ impl Validators {
             .ok_or_else(|| anyhow!("unknown entity {entity}"))?;
         Ok(validator
             .iter_errors(row)
-            .map(|e| Violation { path: e.instance_path().to_string(), message: e.to_string() })
+            .map(|e| Violation {
+                path: e.instance_path().to_string(),
+                message: e.to_string(),
+            })
             .collect())
     }
 }

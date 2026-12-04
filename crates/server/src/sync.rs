@@ -39,7 +39,14 @@ use crate::manifest::{Conflict, Entity};
 const MAX_PUSH: usize = 500;
 const MAX_PULL: i64 = 1000;
 /// System columns every synced table has, after the entity's own fields.
-const SYSTEM: [&str; 6] = ["workspace_id", "created_at", "updated_at", "deleted_at", "_rev", "_hlc"];
+const SYSTEM: [&str; 6] = [
+    "workspace_id",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "_rev",
+    "_hlc",
+];
 
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -102,11 +109,15 @@ pub struct PushResponse {
 /// HLC strings ("<13-digit ms>:<4 base-36>:<node>") sort in causal order.
 fn valid_hlc(hlc: &str) -> bool {
     let mut parts = hlc.splitn(3, ':');
-    let (Some(wall), Some(counter), Some(node)) = (parts.next(), parts.next(), parts.next()) else { return false };
+    let (Some(wall), Some(counter), Some(node)) = (parts.next(), parts.next(), parts.next()) else {
+        return false;
+    };
     wall.len() == 13
         && wall.bytes().all(|b| b.is_ascii_digit())
         && counter.len() == 4
-        && counter.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_lowercase())
+        && counter
+            .bytes()
+            .all(|b| b.is_ascii_digit() || b.is_ascii_lowercase())
         && !node.is_empty()
         && node.len() <= 64
 }
@@ -116,12 +127,24 @@ fn quote(name: &str) -> String {
 }
 
 fn rejected(mutation_id: Uuid, reason: impl Into<String>, remote: Option<Value>) -> PushResult {
-    PushResult { mutation_id, status: Status::Rejected, reason: Some(reason.into()), remote, row_id: None }
+    PushResult {
+        mutation_id,
+        status: Status::Rejected,
+        reason: Some(reason.into()),
+        remote,
+        row_id: None,
+    }
 }
 
-pub async fn push(State(state): State<AppState>, device: Device, Json(req): Json<PushRequest>) -> ApiResult<Json<PushResponse>> {
+pub async fn push(
+    State(state): State<AppState>,
+    device: Device,
+    Json(req): Json<PushRequest>,
+) -> ApiResult<Json<PushResponse>> {
     if req.changes.len() > MAX_PUSH {
-        return Err(ApiError::bad_request(format!("at most {MAX_PUSH} changes per push")));
+        return Err(ApiError::bad_request(format!(
+            "at most {MAX_PUSH} changes per push"
+        )));
     }
     let mut results = Vec::with_capacity(req.changes.len());
     // (entity, device row id) → server row id, for rows merged by natural key.
@@ -141,10 +164,19 @@ struct Merge {
 
 /// Merges one change. Database errors other than constraint violations are
 /// returned as errors (the device retries the whole batch later).
-async fn apply(state: &AppState, device: &Device, change: &Change, aliases: &mut HashMap<(String, String), String>) -> ApiResult<PushResult> {
+async fn apply(
+    state: &AppState,
+    device: &Device,
+    change: &Change,
+    aliases: &mut HashMap<(String, String), String>,
+) -> ApiResult<PushResult> {
     let id = change.mutation_id;
     let Some(entity) = state.manifest.writable(&change.entity) else {
-        return Ok(rejected(id, format!("{} cannot be changed by devices", change.entity), None));
+        return Ok(rejected(
+            id,
+            format!("{} cannot be changed by devices", change.entity),
+            None,
+        ));
     };
     if !valid_hlc(&change.hlc) {
         return Ok(rejected(id, format!("bad HLC {}", change.hlc), None));
@@ -152,7 +184,11 @@ async fn apply(state: &AppState, device: &Device, change: &Change, aliases: &mut
     if let Some(field) = change.patch.keys().find(|k| !entity.has_field(k)) {
         return Ok(rejected(id, format!("unknown field {field}"), None));
     }
-    if change.patch.get("id").is_some_and(|v| v.as_str() != Some(&change.row_id)) {
+    if change
+        .patch
+        .get("id")
+        .is_some_and(|v| v.as_str() != Some(&change.row_id))
+    {
         return Ok(rejected(id, "patch id differs from row_id", None));
     }
     let id_type = entity.field("id").map_or("text", |f| f.sql_type.as_str());
@@ -161,21 +197,33 @@ async fn apply(state: &AppState, device: &Device, change: &Change, aliases: &mut
     let mut tx = state.db.begin().await?;
     // References are checked when the row is written, not at commit, so a
     // missing one rejects this change instead of failing the request.
-    sqlx::query("SET CONSTRAINTS ALL IMMEDIATE").execute(&mut *tx).await?;
+    sqlx::query("SET CONSTRAINTS ALL IMMEDIATE")
+        .execute(&mut *tx)
+        .await?;
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
         .bind(device.workspace_id.to_string())
         .execute(&mut *tx)
         .await?;
-    let seen: Option<i64> = sqlx::query_scalar("SELECT seq FROM sync_change WHERE mutation_id = $1")
-        .bind(id)
-        .fetch_optional(&mut *tx)
-        .await?;
+    let seen: Option<i64> =
+        sqlx::query_scalar("SELECT seq FROM sync_change WHERE mutation_id = $1")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?;
     if seen.is_some() {
-        return Ok(PushResult { mutation_id: id, status: Status::Duplicate, reason: None, remote: None, row_id: None });
+        return Ok(PushResult {
+            mutation_id: id,
+            status: Status::Duplicate,
+            reason: None,
+            remote: None,
+            row_id: None,
+        });
     }
 
     let alias_key = (entity.name.clone(), change.row_id.clone());
-    let mut row_id = aliases.get(&alias_key).cloned().unwrap_or_else(|| change.row_id.clone());
+    let mut row_id = aliases
+        .get(&alias_key)
+        .cloned()
+        .unwrap_or_else(|| change.row_id.clone());
 
     // Table, column and type names come from the compiled-in manifest, never
     // from a request, and are quoted: safe to put into the statement.
@@ -195,9 +243,14 @@ async fn apply(state: &AppState, device: &Device, change: &Change, aliases: &mut
     });
     if existing.is_none()
         && change.op == Op::Upsert
-        && let Some(found) = same_natural_key(&mut tx, entity, device.workspace_id, &change.patch).await?
+        && let Some(found) =
+            same_natural_key(&mut tx, entity, device.workspace_id, &change.patch).await?
     {
-        row_id = found.get("id").and_then(Value::as_str).unwrap_or_default().to_owned();
+        row_id = found
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
         aliases.insert(alias_key, row_id.clone());
         existing = Some(found);
     }
@@ -208,12 +261,18 @@ async fn apply(state: &AppState, device: &Device, change: &Change, aliases: &mut
     }
 
     let merge = merge(entity, device.workspace_id, existing.as_ref(), change);
-    let op = if merge.effect.get("_deleted") == Some(&Value::Bool(true)) { Op::Delete } else { Op::Upsert };
+    let op = if merge.effect.get("_deleted") == Some(&Value::Bool(true)) {
+        Op::Delete
+    } else {
+        Op::Upsert
+    };
     let live = merge.row.get("deleted_at").is_none_or(Value::is_null);
     if !merge.effect.is_empty() && live {
         let problems = entity.validate(&merge.row);
         if !problems.is_empty() {
-            let remote = existing.as_ref().map(|r| Value::Object(entity.business_fields(r)));
+            let remote = existing
+                .as_ref()
+                .map(|r| Value::Object(entity.business_fields(r)));
             return Ok(rejected(id, problems.join("; "), remote));
         }
     }
@@ -238,8 +297,18 @@ async fn apply(state: &AppState, device: &Device, change: &Change, aliases: &mut
         row.insert("_hlc".into(), Value::Object(merge.hlc));
         row.insert("_rev".into(), json!(seq));
         row.insert("updated_at".into(), json!(Utc::now()));
-        let columns: Vec<String> = entity.fields.iter().map(|f| f.name.as_str()).chain(SYSTEM).map(quote).collect();
-        let sets: Vec<String> = columns.iter().filter(|c| *c != "\"id\"").map(|c| format!("{c} = EXCLUDED.{c}")).collect();
+        let columns: Vec<String> = entity
+            .fields
+            .iter()
+            .map(|f| f.name.as_str())
+            .chain(SYSTEM)
+            .map(quote)
+            .collect();
+        let sets: Vec<String> = columns
+            .iter()
+            .filter(|c| *c != "\"id\"")
+            .map(|c| format!("{c} = EXCLUDED.{c}"))
+            .collect();
         let written = sqlx::query(AssertSqlSafe(format!(
             "INSERT INTO {table} ({cols}) SELECT {cols} FROM jsonb_populate_record(NULL::{table}, $1)
              ON CONFLICT (\"id\") DO UPDATE SET {sets}",
@@ -259,7 +328,9 @@ async fn apply(state: &AppState, device: &Device, change: &Change, aliases: &mut
                     Some(c) => format!("violates {c}"),
                     None => db.message().to_owned(),
                 };
-                let remote = existing.as_ref().map(|r| Value::Object(entity.business_fields(r)));
+                let remote = existing
+                    .as_ref()
+                    .map(|r| Value::Object(entity.business_fields(r)));
                 return Ok(rejected(id, reason, remote));
             }
             return Err(e.into());
@@ -267,7 +338,13 @@ async fn apply(state: &AppState, device: &Device, change: &Change, aliases: &mut
     }
     tx.commit().await?;
     let moved = (row_id != change.row_id).then_some(row_id);
-    Ok(PushResult { mutation_id: id, status: Status::Applied, reason: None, remote: None, row_id: moved })
+    Ok(PushResult {
+        mutation_id: id,
+        status: Status::Applied,
+        reason: None,
+        remote: None,
+        row_id: moved,
+    })
 }
 
 /// A live row of the workspace with the same natural key (e.g. cadastre
@@ -279,9 +356,15 @@ async fn same_natural_key(
     patch: &Map<String, Value>,
 ) -> ApiResult<Option<Map<String, Value>>> {
     let table = quote(&entity.table);
-    let live = if entity.soft_delete { " AND \"deleted_at\" IS NULL" } else { "" };
+    let live = if entity.soft_delete {
+        " AND \"deleted_at\" IS NULL"
+    } else {
+        ""
+    };
     for field in entity.natural_keys() {
-        let Some(value) = patch.get(&field.name).and_then(Value::as_str) else { continue };
+        let Some(value) = patch.get(&field.name).and_then(Value::as_str) else {
+            continue;
+        };
         // Names come from the compiled-in manifest and are quoted.
         let found: Option<Value> = sqlx::query_scalar(AssertSqlSafe(format!(
             "SELECT to_jsonb(t) FROM {table} t WHERE \"workspace_id\" = $1 AND {col}::text = $2{live} LIMIT 1 FOR UPDATE",
@@ -303,9 +386,18 @@ fn hlc_of<'a>(hlc: &'a Map<String, Value>, key: &str) -> &'a str {
 }
 
 /// Merges `change` into `existing` (or a new row) by the entity's conflict rule.
-fn merge(entity: &Entity, workspace: Uuid, existing: Option<&Map<String, Value>>, change: &Change) -> Merge {
+fn merge(
+    entity: &Entity,
+    workspace: Uuid,
+    existing: Option<&Map<String, Value>>,
+    change: &Change,
+) -> Merge {
     let lww = entity.sync.conflict == Conflict::FieldLww;
-    let mut hlc = existing.and_then(|r| r.get("_hlc")).and_then(Value::as_object).cloned().unwrap_or_default();
+    let mut hlc = existing
+        .and_then(|r| r.get("_hlc"))
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
     let mut effect = Map::new();
 
     let Some(existing) = existing else {
@@ -315,7 +407,12 @@ fn merge(entity: &Entity, workspace: Uuid, existing: Option<&Map<String, Value>>
             return Merge { row, hlc, effect };
         }
         for f in &entity.fields {
-            let v = change.patch.get(&f.name).cloned().or_else(|| f.default.clone()).unwrap_or(Value::Null);
+            let v = change
+                .patch
+                .get(&f.name)
+                .cloned()
+                .or_else(|| f.default.clone())
+                .unwrap_or(Value::Null);
             row.insert(f.name.clone(), v.clone());
             effect.insert(f.name.clone(), v);
             if f.name != "id" {
@@ -333,7 +430,8 @@ fn merge(entity: &Entity, workspace: Uuid, existing: Option<&Map<String, Value>>
     };
 
     let mut row = existing.clone();
-    let newer = |key: &str, hlc: &Map<String, Value>| !lww || change.hlc.as_str() > hlc_of(hlc, key);
+    let newer =
+        |key: &str, hlc: &Map<String, Value>| !lww || change.hlc.as_str() > hlc_of(hlc, key);
     let deleted = row.get("deleted_at").is_some_and(|v| !v.is_null());
     match change.op {
         Op::Delete => {
@@ -356,7 +454,11 @@ fn merge(entity: &Entity, workspace: Uuid, existing: Option<&Map<String, Value>>
             }
             // A full row saved after the deletion (a restore, a re-import)
             // brings the row back; a single edited field does not.
-            let full = entity.fields.iter().filter(|f| f.required).all(|f| change.patch.contains_key(&f.name));
+            let full = entity
+                .fields
+                .iter()
+                .filter(|f| f.required)
+                .all(|f| change.patch.contains_key(&f.name));
             if deleted && full && newer("_deleted", &hlc) {
                 row.insert("deleted_at".into(), Value::Null);
                 hlc.insert("_deleted".into(), json!(change.hlc));
@@ -393,7 +495,11 @@ pub struct PullResponse {
     pub more: bool,
 }
 
-pub async fn pull(State(state): State<AppState>, device: Device, Query(q): Query<PullQuery>) -> ApiResult<Json<PullResponse>> {
+pub async fn pull(
+    State(state): State<AppState>,
+    device: Device,
+    Query(q): Query<PullQuery>,
+) -> ApiResult<Json<PullResponse>> {
     let limit = q.limit.unwrap_or(MAX_PULL).clamp(1, MAX_PULL);
     let mut rows: Vec<PulledChange> = sqlx::query_as(
         "SELECT seq, entity, row_id, op, patch, hlc FROM sync_change
@@ -408,7 +514,11 @@ pub async fn pull(State(state): State<AppState>, device: Device, Query(q): Query
     rows.truncate(limit as usize);
     let last_seq = rows.last().map_or(q.since, |r| r.seq);
     rows.retain(|r| r.patch.as_object().is_some_and(|p| !p.is_empty()));
-    Ok(Json(PullResponse { changes: rows, last_seq, more }))
+    Ok(Json(PullResponse {
+        changes: rows,
+        last_seq,
+        more,
+    }))
 }
 
 #[cfg(test)]

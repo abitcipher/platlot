@@ -43,7 +43,12 @@ pub fn build(registry: &Registry) -> Manifest<'_> {
                         system.push("_hlc");
                     }
                 }
-                EntityManifest { spec: &e.spec, fields: &e.fields, system_columns: system, schema: &e.schema }
+                EntityManifest {
+                    spec: &e.spec,
+                    fields: &e.fields,
+                    system_columns: system,
+                    schema: &e.schema,
+                }
             })
             .collect(),
     }

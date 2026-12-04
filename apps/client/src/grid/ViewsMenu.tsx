@@ -1,8 +1,10 @@
-// Named table views: a saved layout (columns, sort, filters, density...).
-// Applying a view copies its layout into the current settings; the view stays
-// "active" until deleted, and can be updated from the current layout.
-import { Bookmark, Check, Plus, Save, Trash2 } from "lucide-react";
-import { useState } from "react";
+// The table menu (one button above the table): extra items from the page
+// (advanced filter, table settings) and the named views submenu. A view is a
+// saved layout (columns, sort, filters, density...). Applying a view copies
+// its layout into the current settings; the view stays "active" until
+// deleted, and can be updated from the current layout.
+import { Bookmark, Check, Plus, Save, Table2, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -31,6 +36,12 @@ export function ViewsMenu(props: {
   onSettings: (update: (s: GridSettings) => GridSettings) => void;
   /** Called after a layout was replaced from outside the grid (filters must re-mount). */
   onApplied: () => void;
+  /** Menu items above the views (e.g. the advanced filter). */
+  before?: ReactNode;
+  /** Menu items below the views (e.g. table settings). */
+  after?: ReactNode;
+  /** Shown on the button, e.g. the number of advanced filter rules. */
+  badge?: ReactNode;
 }) {
   const { settings: s, onSettings, onApplied } = props;
   const { t } = useTranslation();
@@ -61,13 +72,22 @@ export function ViewsMenu(props: {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="max-w-56">
-            <Bookmark />
-            <span className="truncate">{active ? active.name : t("views.default")}</span>
+          <Button variant="outline" size="sm" className="max-w-56" data-testid="table-menu" title={t("table.menu")} aria-label={t("table.menu")}>
+            <Table2 />
+            <span className="hidden truncate sm:inline">{t("table.menu")}</span>
+            {props.badge}
             {modified && <span className="text-warning" title={t("views.modified")}>●</span>}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuContent align="start" className="w-64">
+          {props.before}
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Bookmark />
+              <span className="truncate">{active ? active.name : t("views.default")}</span>
+              {modified && <span className="text-warning" title={t("views.modified")}>●</span>}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-64">
           <DropdownMenuLabel>{t("views.title")}</DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => apply(null)}>
             <Check className={active ? "invisible" : ""} /> {t("views.default")}
@@ -95,6 +115,9 @@ export function ViewsMenu(props: {
               <Trash2 /> {t("views.delete", { name: active.name })}
             </DropdownMenuItem>
           )}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          {props.after}
         </DropdownMenuContent>
       </DropdownMenu>
 

@@ -1,7 +1,7 @@
 // Editor of a commercial offer: the form (title, contacts, price, what to
 // show, offer photos) and the parcels on the left, a live preview of the
 // printed page on the right. The offer can be printed without saving.
-import { ArrowDown, ArrowUp, Loader2, Printer, Save, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Loader2, Maximize2, Printer, Save, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ValidationError } from "@/db/validation";
 import { EntityForm, type FormData } from "@/forms/EntityForm";
+import { openGallery } from "@/features/PhotoGallery";
 import { Thumb } from "@/forms/renderers";
 import { handleExternalLinks } from "@/lib/external-links";
 import { formatMoney, formatNumber } from "@/lib/format";
@@ -225,8 +226,21 @@ export function OfferEditor(props: {
                 {parcelPhotos.map((ph) => {
                   const on = !excluded.has(ph.sha256);
                   return (
-                    <label key={ph.sha256} className={cn("flex cursor-pointer flex-col gap-1.5 rounded-lg border bg-card p-1.5", !on && "opacity-50")}>
+                    <label key={ph.sha256} className={cn("relative flex cursor-pointer flex-col gap-1.5 rounded-lg border bg-card p-1.5", !on && "opacity-50")}>
                       <Thumb sha256={ph.sha256} alt={ph.caption} />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="absolute top-2.5 right-2.5 size-7 opacity-90 shadow-sm"
+                        aria-label={t("photos.view")}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          openGallery(parcelPhotos, parcelPhotos.indexOf(ph));
+                        }}
+                      >
+                        <Maximize2 />
+                      </Button>
                       <span className="flex items-center gap-2 text-xs">
                         <Checkbox
                           checked={on}

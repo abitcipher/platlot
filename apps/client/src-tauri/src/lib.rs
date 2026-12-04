@@ -15,7 +15,9 @@ fn is_app_url(url: &Url) -> bool {
         "tauri" | "asset" | "ipc" | "about" | "data" | "blob" => true,
         "http" | "https" => matches!(
             url.host_str(),
-            Some("localhost" | "127.0.0.1" | "tauri.localhost" | "ipc.localhost" | "asset.localhost")
+            Some(
+                "localhost" | "127.0.0.1" | "tauri.localhost" | "ipc.localhost" | "asset.localhost"
+            )
         ),
         _ => false,
     }
@@ -51,7 +53,9 @@ pub fn run() {
             tauri_plugin_log::Builder::new()
                 .targets([
                     Target::new(TargetKind::Stdout),
-                    Target::new(TargetKind::LogDir { file_name: Some("platlot".into()) }),
+                    Target::new(TargetKind::LogDir {
+                        file_name: Some("platlot".into()),
+                    }),
                 ])
                 .level(log::LevelFilter::Info)
                 .build(),
@@ -70,10 +74,21 @@ mod tests {
 
     #[test]
     fn app_pages_stay_and_everything_else_leaves() {
-        for url in ["tauri://localhost/", "http://tauri.localhost/", "http://localhost:5173/", "about:srcdoc", "blob:http://localhost:5173/x"] {
+        for url in [
+            "tauri://localhost/",
+            "http://tauri.localhost/",
+            "http://localhost:5173/",
+            "about:srcdoc",
+            "blob:http://localhost:5173/x",
+        ] {
             assert!(app(url), "{url} should stay in the window");
         }
-        for url in ["tel:+380504629382", "mailto:a@b.ua", "https://maps.google.com/?q=1", "http://example.com/"] {
+        for url in [
+            "tel:+380504629382",
+            "mailto:a@b.ua",
+            "https://maps.google.com/?q=1",
+            "http://example.com/",
+        ] {
             assert!(!app(url), "{url} should open outside the app");
         }
     }

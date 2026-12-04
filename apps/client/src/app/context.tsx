@@ -93,7 +93,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       setSyncStatus(OFF);
       return;
     }
-    const e = new SyncEngine(core.db, core.repo, sync, {
+    const e = new SyncEngine(core.db, core.repo, core.blobs, sync, {
       status: setSyncStatus,
       // Pulled changes: views re-query, without starting another sync.
       applied: () => setRevision((r) => r + 1),

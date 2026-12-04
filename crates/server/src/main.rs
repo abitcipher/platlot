@@ -2,11 +2,14 @@
 //! - DATABASE_URL: PostgreSQL connection string (required);
 //! - PLATLOT_LISTEN: host:port, default 0.0.0.0:8080;
 //! - PLATLOT_ADMIN_PASSWORD: needed to create the team workspace; when unset,
-//!   devices can only join existing workspaces with invite codes.
+//!   devices can only join existing workspaces with invite codes;
+//! - S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY: photo storage
+//!   (RustFS); without S3_ENDPOINT photos stay on the devices.
 
 use std::net::SocketAddr;
 
 use anyhow::{Context, Result};
+use platlot_server::storage::{Storage, StorageConfig};
 use platlot_server::{AppState, migrate, router};
 use sqlx::postgres::PgPoolOptions;
 use tracing_subscriber::EnvFilter;
@@ -31,7 +34,11 @@ async fn main() -> Result<()> {
     migrate(&db).await?;
     tracing::info!("schema and reference seeds applied");
 
-    let state = AppState::new(db, std::env::var("PLATLOT_ADMIN_PASSWORD").ok())?;
+    let mut state = AppState::new(db, std::env::var("PLATLOT_ADMIN_PASSWORD").ok())?;
+    match StorageConfig::from_env()? {
+        None => tracing::warn!("S3_ENDPOINT is not set: photos are not synced"),
+        Some(cfg) => state = state.with_storage(connect_storage(&cfg).await?),
+    }
     if state.admin_password.is_none() {
         tracing::warn!("PLATLOT_ADMIN_PASSWORD is not set: new workspaces cannot be created");
     }
@@ -43,4 +50,27 @@ async fn main() -> Result<()> {
         })
         .await?;
     Ok(())
+}
+
+/// The storage may still be starting (docker compose): try for a minute.
+async fn connect_storage(cfg: &StorageConfig) -> Result<Storage> {
+    let mut attempt = 0;
+    loop {
+        match Storage::connect(cfg).await {
+            Ok(s) => {
+                tracing::info!(
+                    "photo storage ready at {} (bucket {})",
+                    cfg.endpoint,
+                    cfg.bucket
+                );
+                return Ok(s);
+            }
+            Err(e) if attempt < 30 => {
+                attempt += 1;
+                tracing::info!("waiting for photo storage: {e:#}");
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            }
+            Err(e) => return Err(e.context("connecting to photo storage")),
+        }
+    }
 }

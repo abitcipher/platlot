@@ -93,7 +93,7 @@ describe("the same parcel on two devices", () => {
     await apply("upsert", { owner_name: "Інший" }, 2000);
     await apply("delete", { _deleted: true }, 3000);
     expect(await repo.queueEverything()).toBe(1);
-    const q = await db.query<{ op: string; hlc: string; patch: Record<string, unknown> }>("SELECT op, hlc, patch FROM sync_outbox ORDER BY mutation_id");
+    const q = await db.query<{ op: string; hlc: string; patch: Record<string, unknown> }>("SELECT op, hlc, patch FROM sync_outbox ORDER BY hlc");
     expect(q.rows.map((r) => [r.op, r.hlc.slice(0, 13), Object.keys(r.patch).length > 5 ? "all" : Object.keys(r.patch)])).toEqual([
       ["upsert", "0000000001000", "all"],
       ["upsert", "0000000002000", ["owner_name"]],

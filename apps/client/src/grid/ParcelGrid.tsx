@@ -26,6 +26,7 @@ import { buildHeaders, type HeaderSpec } from "./headers";
 import { columnLabel, type DisplayRow, type GridColumnSpec, type GridSpec, detailsKey } from "./model";
 import { pageCount, Pager } from "./Pager";
 import { nextSort, ROW_HEIGHT, setColumn, type GridLayout } from "./settings";
+import { openGallery, type GalleryPhoto } from "@/features/PhotoGallery";
 
 export type RowMenuAction = "edit" | "delete" | "filter-only" | "filter-exclude" | "filter-advanced" | "collect" | "copy" | "offer";
 
@@ -408,7 +409,25 @@ function cellFor(col: GridColumnSpec, lang: string, t: ReturnType<typeof useTran
     };
   }
   if (col.as === "blob-count") {
-    return ({ row }: ICellProps) => (row[col.id] ? <Badge variant="outline">📷 {String(row[col.id])}</Badge> : null);
+    return ({ row }: ICellProps) => {
+      if (!row[col.id]) return null;
+      const photos = row._row[col.id] as GalleryPhoto[];
+      return (
+        <button
+          type="button"
+          className="cursor-zoom-in"
+          title={t("photos.view")}
+          onClick={(e) => {
+            e.stopPropagation();
+            openGallery(photos);
+          }}
+        >
+          <Badge variant="outline" className="hover:bg-accent">
+            📷 {String(row[col.id])}
+          </Badge>
+        </button>
+      );
+    };
   }
   if (col.copy) {
     return ({ row }: ICellProps) => (

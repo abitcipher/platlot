@@ -9,13 +9,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { StoredRow } from "@/db/repository";
 import { CollectionPanel, restoreCollection } from "@/features/CollectionPanel";
 import { ParcelEditor } from "@/features/ParcelEditor";
 import { AppMenu, OfferItems, TransferItems, type MenuActions, type MenuState } from "@/features/AppMenu";
 import { formatOf, ImportReportDialog, useDataTransfer } from "@/features/DataTransfer";
 import { StatsBar } from "@/features/StatsBar";
+import { PhotoGalleryHost } from "@/features/PhotoGallery";
 import { SyncBadge, SyncDialog } from "@/features/SyncPanel";
 import { UiSettings } from "@/features/UiSettings";
 import { exportCsv } from "@/grid/csv";
@@ -162,6 +163,16 @@ export default function App() {
   const [drafts, setDrafts] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<DisplayRow[] | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // The search field leaves room for the table buttons beside it (narrow screens).
+  const filterCard = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const card = filterCard.current;
+    const actions = card?.querySelector<HTMLElement>(".filter-actions");
+    if (!card || !actions) return;
+    const ro = new ResizeObserver(() => card.style.setProperty("--filter-actions", `${actions.offsetWidth}px`));
+    ro.observe(actions);
+    return () => ro.disconnect();
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [draggingOut, setDraggingOut] = useState(false);
   const [dropOver, setDropOver] = useState(false);
@@ -313,7 +324,6 @@ export default function App() {
           <AppMenu a={menu} s={menuState} />
           <div className="mr-auto min-w-0">
             <h1 className="truncate text-lg font-semibold tracking-tight">{t("app.title")}</h1>
-            <p className="truncate text-xs text-header-foreground/70">{t("app.subtitle")}</p>
           </div>
 
           <SyncBadge onOpen={() => setSyncOpen(true)} />
@@ -362,7 +372,7 @@ export default function App() {
       <main className="mx-auto flex w-full max-w-[1800px] min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
         <StatsBar rows={rows} mode={prefs.stats} open={prefs.statsOpen} onOpenChange={(open) => setPrefs({ statsOpen: open })} />
 
-        <Card className="gap-3 p-3">
+        <Card className="filter-card relative gap-3 p-3" ref={filterCard}>
           <div className="flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
               <FilterTheme fonts={false}>
@@ -376,27 +386,40 @@ export default function App() {
                 <RangeFilters grid={grid} rows={all} ranges={settings.ranges} mode={prefs.ranges} onChange={(r) => onLayout((l) => ({ ...l, ranges: r }))} />
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant={advanced ? "default" : "outline"} size="sm" onClick={() => setAdvancedOpen(true)}>
-                <SlidersHorizontal /> {t("filter.advanced")}
-                {advanced?.rules?.length ? <Badge variant="secondary" className="ml-0.5 px-1.5">{advanced.rules.length}</Badge> : null}
-              </Button>
+            {/* Narrow screens: in the card's corner, beside the search field (see .filter-card in index.css). */}
+            <div className="filter-actions flex gap-2 max-lg:absolute max-lg:top-3 max-lg:right-3 lg:flex-wrap">
+              <ViewsMenu
+                grid={grid}
+                settings={settings}
+                onSettings={setSettings}
+                onApplied={remountFilters}
+                badge={advanced?.rules?.length ? <Badge variant="secondary" className="ml-0.5 px-1.5" title={t("filter.advanced")}>{advanced.rules.length}</Badge> : null}
+                before={
+                  <DropdownMenuItem onSelect={() => setAdvancedOpen(true)}>
+                    <SlidersHorizontal /> {t("filter.advanced")}
+                    {advanced?.rules?.length ? <Badge variant="secondary" className="ml-auto px-1.5">{advanced.rules.length}</Badge> : null}
+                  </DropdownMenuItem>
+                }
+                after={
+                  <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+                    <Settings2 /> {t("table.settings")}
+                  </DropdownMenuItem>
+                }
+              />
               {filtered && (
                 <Button
                   variant="ghost"
                   size="sm"
+                  title={t("action.clear_filters")}
+                  aria-label={t("action.clear_filters")}
                   onClick={() => {
                     onLayout((l) => ({ ...l, filterBar: null, advancedFilter: null, ranges: {} }));
                     remountFilters();
                   }}
                 >
-                  <X /> {t("action.clear_filters")}
+                  <X /> <span className="hidden sm:inline">{t("action.clear_filters")}</span>
                 </Button>
               )}
-              <ViewsMenu grid={grid} settings={settings} onSettings={setSettings} onApplied={remountFilters} />
-              <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)} aria-label={t("table.settings")}>
-                <Settings2 /> <span className="hidden lg:inline">{t("table.settings")}</span>
-              </Button>
             </div>
           </div>
         </Card>
@@ -495,6 +518,7 @@ export default function App() {
 
       <UiSettings open={uiOpen} onOpenChange={setUiOpen} />
       <SyncDialog open={syncOpen} onOpenChange={setSyncOpen} />
+      <PhotoGalleryHost />
       <TableSettings open={settingsOpen} onOpenChange={setSettingsOpen} grid={grid} layout={settings} onLayout={onLayout} />
 
       <Dialog open={advancedOpen} onOpenChange={setAdvancedOpen}>

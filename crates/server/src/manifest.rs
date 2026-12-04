@@ -46,6 +46,9 @@ pub struct FieldSpec {
     /// "unique": the field identifies a row within a workspace (a natural key).
     #[serde(default)]
     pub index: Option<String>,
+    /// Files: `{accept, maxBytes}`; values are `{sha256, mime, …}` or lists of them.
+    #[serde(default)]
+    pub blob: Option<Value>,
     #[serde(default)]
     pub default: Option<Value>,
 }
@@ -87,7 +90,9 @@ impl Entity {
 
     /// Fields that identify a row within a workspace, like a cadastre number.
     pub fn natural_keys(&self) -> impl Iterator<Item = &FieldSpec> {
-        self.fields.iter().filter(|f| f.index.as_deref() == Some("unique"))
+        self.fields
+            .iter()
+            .filter(|f| f.index.as_deref() == Some("unique"))
     }
 
     pub fn has_field(&self, name: &str) -> bool {
@@ -100,7 +105,8 @@ impl Entity {
             .iter()
             .filter_map(|f| {
                 let v = row.get(&f.name)?;
-                (!v.is_null() || self.nullable.contains(&f.name)).then(|| (f.name.clone(), v.clone()))
+                (!v.is_null() || self.nullable.contains(&f.name))
+                    .then(|| (f.name.clone(), v.clone()))
             })
             .collect()
     }
@@ -112,7 +118,11 @@ impl Entity {
             .iter_errors(&instance)
             .map(|e| {
                 let path = e.instance_path().to_string();
-                if path.is_empty() { e.to_string() } else { format!("{}: {e}", path.trim_start_matches('/')) }
+                if path.is_empty() {
+                    e.to_string()
+                } else {
+                    format!("{}: {e}", path.trim_start_matches('/'))
+                }
             })
             .collect()
     }
@@ -135,7 +145,9 @@ impl Manifest {
                 .fields
                 .iter()
                 .filter(|f| {
-                    let t = props.and_then(|p| p.get(&f.name)).and_then(|p| p.get("type"));
+                    let t = props
+                        .and_then(|p| p.get(&f.name))
+                        .and_then(|p| p.get("type"));
                     matches!(t, Some(Value::Array(types)) if types.iter().any(|t| t == "null"))
                 })
                 .map(|f| f.name.clone())
@@ -153,7 +165,46 @@ impl Manifest {
                 },
             );
         }
-        Ok(Self { version: raw.version, entities })
+        Ok(Self {
+            version: raw.version,
+            entities,
+        })
+    }
+
+    /// (table, field) pairs that hold file references in workspace data.
+    pub fn blob_fields(&self) -> Vec<(&Entity, &FieldSpec)> {
+        self.entities
+            .values()
+            .filter(|e| e.sync.scope == Scope::Workspace)
+            .flat_map(|e| {
+                e.fields
+                    .iter()
+                    .filter(|f| f.blob.is_some())
+                    .map(move |f| (e, f))
+            })
+            .collect()
+    }
+
+    /// File types any blob field accepts, and the largest size allowed.
+    pub fn blob_limits(&self) -> (Vec<String>, usize) {
+        let mut accept = Vec::new();
+        let mut max = 0usize;
+        for (_, f) in self.blob_fields() {
+            let b = f.blob.as_ref().unwrap();
+            for m in b
+                .get("accept")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+            {
+                if !accept.iter().any(|a| a == m) {
+                    accept.push(m.to_owned());
+                }
+            }
+            max = max.max(b.get("maxBytes").and_then(Value::as_u64).unwrap_or(0) as usize);
+        }
+        (accept, max)
     }
 
     /// An entity that devices may write: two-way sync, per workspace.

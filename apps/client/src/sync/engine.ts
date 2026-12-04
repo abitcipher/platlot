@@ -3,14 +3,17 @@
 //    move to sync_conflict for the user;
 // 2. pull: changes after the cursor are applied (per field, newer wins) without
 //    going back into the outbox.
+// 3. photos: see photos.ts; after the data, within a time budget.
 // Runs on start, shortly after local edits, every 30 s, and when the browser
 // comes back online or the window gets focus.
 import type { PGlite } from "@electric-sql/pglite";
 
+import { compressImage, type BlobStore, type PhotoMode } from "@/blobs/store";
 import { uuidv7 } from "@/db/ids";
 import type { Repository, Row } from "@/db/repository";
 import { entitySpec, manifest } from "@/lib/manifest";
 import { SyncApi, SyncError, serverUrl, type OutgoingChange, type Session } from "./api";
+import { PhotoSync, type PhotoProgress } from "./photos";
 
 const PUSH_BATCH = 200;
 const INTERVAL_MS = 30_000;
@@ -23,6 +26,7 @@ export interface SyncConfig {
   deviceName: string;
   admin: boolean;
   workspaceName: string;
+  photoMode: PhotoMode;
 }
 
 export type SyncState = "off" | "syncing" | "ok" | "offline" | "error" | "unauthorized";
@@ -36,6 +40,10 @@ export interface SyncStatus {
   conflicts: number;
   /** The server runs another schema version: one side should be updated. */
   schemaMismatch?: boolean;
+  /** False when the server does not store photos; unknown until it answers. */
+  serverPhotos?: boolean;
+  photos?: PhotoProgress;
+  photoError?: string;
 }
 
 const KEYS = {
@@ -45,7 +53,12 @@ const KEYS = {
   deviceName: "sync.device_name",
   admin: "sync.admin",
   workspaceName: "sync.workspace_name",
+  photoMode: "sync.photos",
 } as const;
+
+export async function savePhotoMode(db: PGlite, mode: PhotoMode): Promise<void> {
+  await db.query("INSERT INTO schema_meta (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [KEYS.photoMode, mode]);
+}
 
 export async function loadSyncConfig(db: PGlite): Promise<SyncConfig | null> {
   const res = await db.query<{ key: string; value: string }>("SELECT key, value FROM schema_meta WHERE key LIKE 'sync.%'");
@@ -60,6 +73,7 @@ export async function loadSyncConfig(db: PGlite): Promise<SyncConfig | null> {
     deviceName: m.get(KEYS.deviceName) ?? "",
     admin: m.get(KEYS.admin) === "1",
     workspaceName: m.get(KEYS.workspaceName) ?? "",
+    photoMode: (["full", "hybrid", "online"] as const).find((x) => x === m.get(KEYS.photoMode)) ?? "full",
   };
 }
 
@@ -149,6 +163,7 @@ export async function disconnect(db: PGlite): Promise<void> {
 
 export class SyncEngine {
   readonly api: SyncApi;
+  private readonly photos: PhotoSync;
   private status: SyncStatus = { state: "ok", conflicts: 0 };
   private running = false;
   private again = false;
@@ -159,14 +174,15 @@ export class SyncEngine {
   constructor(
     private readonly db: PGlite,
     private readonly repo: Repository,
+    private readonly blobs: BlobStore,
     readonly config: SyncConfig,
     private readonly on: { status: (s: SyncStatus) => void; applied: () => void },
   ) {
     this.api = new SyncApi(config.server, config.token);
+    this.photos = new PhotoSync(db, blobs, this.api, (photo) => compressImage(photo, 360, 0.7));
   }
 
   start(): void {
-    void this.checkServer();
     void this.run();
     this.timer = setInterval(() => void this.run(), INTERVAL_MS);
     const wake = () => this.kick(0);
@@ -180,6 +196,7 @@ export class SyncEngine {
   }
 
   stop(): void {
+    this.blobs.setRemote(null);
     clearInterval(this.timer);
     clearTimeout(this.kickTimer);
     this.cleanup.splice(0).forEach((f) => f());
@@ -197,11 +214,30 @@ export class SyncEngine {
   }
 
   private async checkServer(): Promise<void> {
+    const me = await this.api.me();
+    this.set({ schemaMismatch: me.schema !== manifest.version, serverPhotos: me.photos });
+    if (me.photos) {
+      const api = this.api;
+      this.blobs.setRemote(
+        { original: (sha) => api.downloadBlob(sha, "original"), thumb: (sha) => api.downloadBlob(sha, "thumb") },
+        this.config.photoMode,
+      );
+    }
+  }
+
+  /** Photo transfer; its problems do not stop data sync. */
+  private async syncPhotos(): Promise<void> {
+    if (!this.status.serverPhotos) return;
     try {
-      const me = await this.api.me();
-      this.set({ schemaMismatch: me.schema !== manifest.version });
-    } catch {
-      // Reported by run().
+      const progress = await this.photos.run(this.config.photoMode);
+      this.set({ photos: progress, photoError: undefined });
+      // New pictures arrived: thumbnails re-read them.
+      if (progress.received) this.on.applied();
+      // Moving along with more to do: continue soon rather than in 30 s.
+      if (progress.moved && progress.toUpload + progress.toDownload > 0) this.kick(1000);
+    } catch (e) {
+      if (!(e instanceof SyncError && e.code === "network")) console.error("photo sync failed", e);
+      this.set({ photoError: e instanceof Error ? e.message : String(e) });
     }
   }
 
@@ -214,11 +250,13 @@ export class SyncEngine {
     this.running = true;
     this.set({ state: "syncing", error: undefined });
     try {
+      if (this.status.serverPhotos === undefined) await this.checkServer();
       while (await this.pushBatch()) {
         /* until the outbox is empty */
       }
       await this.pullAll();
       this.set({ state: "ok", lastSync: new Date().toISOString(), conflicts: await this.conflictCount() });
+      await this.syncPhotos();
     } catch (e) {
       const err = e instanceof SyncError ? e : new SyncError("internal", e instanceof Error ? e.message : String(e));
       if (err.code !== "network") console.error("sync failed", err);
@@ -244,7 +282,7 @@ export class SyncEngine {
   /** Sends one batch; true when there may be more. */
   private async pushBatch(): Promise<boolean> {
     const res = await this.db.query<OutgoingChange>(
-      "SELECT mutation_id, entity, row_id, op, patch, hlc FROM sync_outbox ORDER BY mutation_id LIMIT $1",
+      "SELECT mutation_id, entity, row_id, op, patch, hlc FROM sync_outbox ORDER BY hlc, mutation_id LIMIT $1",
       [PUSH_BATCH],
     );
     const changes = res.rows;

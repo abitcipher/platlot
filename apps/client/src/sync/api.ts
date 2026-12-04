@@ -24,7 +24,11 @@ export interface Me {
   device: { id: string; name: string; admin: boolean };
   workspace: { id: string; name: string };
   schema: string;
+  /** The server stores photos. */
+  photos: boolean;
 }
+
+export type BlobKind = "original" | "thumb";
 
 export interface DeviceRow {
   id: string;
@@ -119,6 +123,39 @@ export class SyncApi {
   }
   pull(since: number) {
     return this.call<PullResponse>("GET", `/sync/pull?since=${since}`, undefined, 60_000);
+  }
+  /** Which of these files (and previews) the server does not have yet. */
+  missingBlobs(sha256: string[]) {
+    return this.call<{ originals: string[]; thumbs: string[] }>("POST", "/blobs/missing", { sha256 });
+  }
+
+  private async raw(method: string, path: string, body?: Blob, timeoutMs = 120_000): Promise<Response> {
+    const headers: Record<string, string> = {};
+    if (this.token) headers.authorization = `Bearer ${this.token}`;
+    if (body) headers["content-type"] = body.type || "application/octet-stream";
+    try {
+      return await fetch(`${this.server}${path}`, { method, headers, body, signal: AbortSignal.timeout(timeoutMs) });
+    } catch (e) {
+      throw new SyncError("network", e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  private static async fail(res: Response): Promise<never> {
+    const data = safeJson(await res.text()) as { error?: string; message?: string } | null;
+    throw new SyncError(data?.error ?? `http_${res.status}`, data?.message ?? res.statusText, res.status);
+  }
+
+  async uploadBlob(sha256: string, blob: Blob, kind: BlobKind): Promise<void> {
+    const res = await this.raw("PUT", `/blobs/${sha256}?kind=${kind}`, blob);
+    if (!res.ok) await SyncApi.fail(res);
+  }
+
+  /** The file, or null when the server does not have it (yet). */
+  async downloadBlob(sha256: string, kind: BlobKind): Promise<Blob | null> {
+    const res = await this.raw("GET", `/blobs/${sha256}?kind=${kind}`);
+    if (res.status === 404) return null;
+    if (!res.ok) await SyncApi.fail(res);
+    return res.blob();
   }
 }
 

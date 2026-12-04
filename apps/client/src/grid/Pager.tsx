@@ -36,7 +36,6 @@ export function Pager({
   return (
     <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t px-3 py-2 text-sm" data-testid="pager">
       <div className="flex items-center gap-2 text-muted-foreground">
-        <span>{t("table.page_size")}</span>
         <Select value={String(pageSize)} onValueChange={(v) => onPageSize(Number(v) as PageSize)}>
           <SelectTrigger size="sm" className="w-auto" aria-label={t("table.page_size")}>
             <SelectValue />

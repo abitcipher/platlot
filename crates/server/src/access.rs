@@ -3,9 +3,9 @@
 //! the admin hands out single-use invite codes; each device that joins gets
 //! its own token, which the admin can revoke.
 
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::Json;
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -38,7 +38,12 @@ fn device_name(name: &str) -> ApiResult<String> {
     Ok(name.to_owned())
 }
 
-async fn add_device(tx: &mut sqlx::PgConnection, workspace_id: Uuid, name: &str, admin: bool) -> ApiResult<(Uuid, String)> {
+async fn add_device(
+    tx: &mut sqlx::PgConnection,
+    workspace_id: Uuid,
+    name: &str,
+    admin: bool,
+) -> ApiResult<(Uuid, String)> {
     let id = Uuid::now_v7();
     let token = new_token();
     sqlx::query("INSERT INTO device (id, workspace_id, name, role, token_sha256) VALUES ($1, $2, $3, $4, $5)")
@@ -61,16 +66,27 @@ pub struct CreateWorkspace {
     pub device_name: String,
 }
 
-pub async fn create_workspace(State(state): State<AppState>, Json(req): Json<CreateWorkspace>) -> ApiResult<(StatusCode, Json<Session>)> {
+pub async fn create_workspace(
+    State(state): State<AppState>,
+    Json(req): Json<CreateWorkspace>,
+) -> ApiResult<(StatusCode, Json<Session>)> {
     let Some(expected) = state.admin_password.as_deref() else {
-        return Err(ApiError::forbidden("creating workspaces is disabled: PLATLOT_ADMIN_PASSWORD is not set on the server"));
+        return Err(ApiError::forbidden(
+            "creating workspaces is disabled: PLATLOT_ADMIN_PASSWORD is not set on the server",
+        ));
     };
     if sha256(&req.admin_password) != sha256(expected) {
-        return Err(ApiError::new(StatusCode::UNAUTHORIZED, "wrong_password", "wrong admin password"));
+        return Err(ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            "wrong_password",
+            "wrong admin password",
+        ));
     }
     let name = req.workspace_name.trim();
     if name.is_empty() || name.chars().count() > 120 {
-        return Err(ApiError::bad_request("workspace name must be 1–120 characters"));
+        return Err(ApiError::bad_request(
+            "workspace name must be 1–120 characters",
+        ));
     }
     let device = device_name(&req.device_name)?;
     let mut tx = state.db.begin().await?;
@@ -80,13 +96,28 @@ pub async fn create_workspace(State(state): State<AppState>, Json(req): Json<Cre
         .execute(&mut *tx)
         .await?;
     if created.rows_affected() == 0 {
-        return Err(ApiError::new(StatusCode::CONFLICT, "workspace_exists", "this workspace is already on the server: join it with an invite code"));
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "workspace_exists",
+            "this workspace is already on the server: join it with an invite code",
+        ));
     }
     let (device_id, token) = add_device(&mut tx, req.workspace_id, &device, true).await?;
     tx.commit().await?;
     tracing::info!(workspace = %req.workspace_id, "workspace created by {device}");
-    let workspace = WorkspaceInfo { id: req.workspace_id, name: name.to_owned() };
-    Ok((StatusCode::CREATED, Json(Session { device_id, token, workspace, admin: true })))
+    let workspace = WorkspaceInfo {
+        id: req.workspace_id,
+        name: name.to_owned(),
+    };
+    Ok((
+        StatusCode::CREATED,
+        Json(Session {
+            device_id,
+            token,
+            workspace,
+            admin: true,
+        }),
+    ))
 }
 
 #[derive(Serialize)]
@@ -97,7 +128,9 @@ pub struct Invite {
 
 pub async fn create_invite(State(state): State<AppState>, me: Device) -> ApiResult<Json<Invite>> {
     if !me.admin {
-        return Err(ApiError::forbidden("only the workspace admin can invite devices"));
+        return Err(ApiError::forbidden(
+            "only the workspace admin can invite devices",
+        ));
     }
     let code = new_invite_code();
     let expires_at = Utc::now() + Duration::days(INVITE_DAYS);
@@ -117,7 +150,10 @@ pub struct Join {
     pub device_name: String,
 }
 
-pub async fn join(State(state): State<AppState>, Json(req): Json<Join>) -> ApiResult<Json<Session>> {
+pub async fn join(
+    State(state): State<AppState>,
+    Json(req): Json<Join>,
+) -> ApiResult<Json<Session>> {
     let device = device_name(&req.device_name)?;
     let mut tx = state.db.begin().await?;
     let invite: Option<(Uuid, String)> = sqlx::query_as(
@@ -128,7 +164,11 @@ pub async fn join(State(state): State<AppState>, Json(req): Json<Join>) -> ApiRe
     .fetch_optional(&mut *tx)
     .await?;
     let Some((workspace_id, name)) = invite else {
-        return Err(ApiError::new(StatusCode::NOT_FOUND, "bad_invite", "the invite code is wrong, used or expired"));
+        return Err(ApiError::new(
+            StatusCode::NOT_FOUND,
+            "bad_invite",
+            "the invite code is wrong, used or expired",
+        ));
     };
     let (device_id, token) = add_device(&mut tx, workspace_id, &device, false).await?;
     sqlx::query("UPDATE invite SET used_at = now(), used_by = $2 WHERE code_sha256 = $1")
@@ -138,7 +178,15 @@ pub async fn join(State(state): State<AppState>, Json(req): Json<Join>) -> ApiRe
         .await?;
     tx.commit().await?;
     tracing::info!(workspace = %workspace_id, "device {device} joined");
-    Ok(Json(Session { device_id, token, workspace: WorkspaceInfo { id: workspace_id, name }, admin: false }))
+    Ok(Json(Session {
+        device_id,
+        token,
+        workspace: WorkspaceInfo {
+            id: workspace_id,
+            name,
+        },
+        admin: false,
+    }))
 }
 
 #[derive(Serialize)]
@@ -147,6 +195,8 @@ pub struct Me {
     pub workspace: WorkspaceInfo,
     /// The server's schema version; a client with another version should update.
     pub schema: String,
+    /// The server stores photos.
+    pub photos: bool,
 }
 
 #[derive(Serialize)]
@@ -157,11 +207,22 @@ pub struct DeviceInfo {
 }
 
 pub async fn me(State(state): State<AppState>, me: Device) -> ApiResult<Json<Me>> {
-    let name: String = sqlx::query_scalar("SELECT name FROM workspace WHERE id = $1").bind(me.workspace_id).fetch_one(&state.db).await?;
+    let name: String = sqlx::query_scalar("SELECT name FROM workspace WHERE id = $1")
+        .bind(me.workspace_id)
+        .fetch_one(&state.db)
+        .await?;
     Ok(Json(Me {
-        device: DeviceInfo { id: me.id, name: me.name, admin: me.admin },
-        workspace: WorkspaceInfo { id: me.workspace_id, name },
+        device: DeviceInfo {
+            id: me.id,
+            name: me.name,
+            admin: me.admin,
+        },
+        workspace: WorkspaceInfo {
+            id: me.workspace_id,
+            name,
+        },
         schema: state.manifest.version.clone(),
+        photos: state.storage.is_some(),
     }))
 }
 
@@ -177,7 +238,9 @@ pub struct DeviceRow {
 
 pub async fn devices(State(state): State<AppState>, me: Device) -> ApiResult<Json<Vec<DeviceRow>>> {
     if !me.admin {
-        return Err(ApiError::forbidden("only the workspace admin can list devices"));
+        return Err(ApiError::forbidden(
+            "only the workspace admin can list devices",
+        ));
     }
     let rows = sqlx::query_as("SELECT id, name, role, created_at, last_seen_at, revoked_at FROM device WHERE workspace_id = $1 ORDER BY created_at")
         .bind(me.workspace_id)
@@ -186,9 +249,15 @@ pub async fn devices(State(state): State<AppState>, me: Device) -> ApiResult<Jso
     Ok(Json(rows))
 }
 
-pub async fn revoke_device(State(state): State<AppState>, me: Device, Path(id): Path<Uuid>) -> ApiResult<StatusCode> {
+pub async fn revoke_device(
+    State(state): State<AppState>,
+    me: Device,
+    Path(id): Path<Uuid>,
+) -> ApiResult<StatusCode> {
     if !me.admin {
-        return Err(ApiError::forbidden("only the workspace admin can revoke devices"));
+        return Err(ApiError::forbidden(
+            "only the workspace admin can revoke devices",
+        ));
     }
     if id == me.id {
         return Err(ApiError::bad_request("a device cannot revoke itself"));
@@ -199,7 +268,11 @@ pub async fn revoke_device(State(state): State<AppState>, me: Device, Path(id): 
         .execute(&state.db)
         .await?;
     if done.rows_affected() == 0 {
-        return Err(ApiError::new(StatusCode::NOT_FOUND, "not_found", "no such active device in this workspace"));
+        return Err(ApiError::new(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "no such active device in this workspace",
+        ));
     }
     Ok(StatusCode::NO_CONTENT)
 }

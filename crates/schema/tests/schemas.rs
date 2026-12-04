@@ -27,7 +27,11 @@ fn valid_parcel() -> Value {
 #[test]
 fn project_schemas_load_in_dependency_order() {
     let registry = Registry::load(&schemas_root()).unwrap();
-    let names: Vec<&str> = registry.entities.iter().map(|e| e.spec.name.as_str()).collect();
+    let names: Vec<&str> = registry
+        .entities
+        .iter()
+        .map(|e| e.spec.name.as_str())
+        .collect();
     let pos = |n: &str| names.iter().position(|x| *x == n).unwrap();
     assert!(pos("land_category") < pos("land_purpose"));
     assert!(pos("land_purpose") < pos("parcel"));
@@ -52,7 +56,10 @@ fn generated_files_are_up_to_date() {
 fn validator_accepts_a_valid_parcel() {
     let registry = Registry::load(&schemas_root()).unwrap();
     let validators = Validators::new(&registry).unwrap();
-    assert_eq!(validators.validate("parcel", &valid_parcel()).unwrap(), vec![]);
+    assert_eq!(
+        validators.validate("parcel", &valid_parcel()).unwrap(),
+        vec![]
+    );
 }
 
 #[test]
@@ -60,7 +67,11 @@ fn validator_rejects_bad_values_and_unknown_fields() {
     let registry = Registry::load(&schemas_root()).unwrap();
     let validators = Validators::new(&registry).unwrap();
     let cases = [
-        ("cadastre_number", json!("3221289000-04-006-0007"), "/cadastre_number"),
+        (
+            "cadastre_number",
+            json!("3221289000-04-006-0007"),
+            "/cadastre_number",
+        ),
         ("area_ha", json!(0), "/area_ha"),
         ("currency", json!("GBP"), "/currency"),
         ("admin_unit_id", json!("not-a-uuid"), "/admin_unit_id"),
@@ -112,7 +123,10 @@ fn registry_rejects_unknown_reference_targets() {
         "other_id": { "type": "string", "x-ref": "missing" }
     })))
     .unwrap_err();
-    assert!(format!("{err:#}").contains("unknown entity missing"), "{err:#}");
+    assert!(
+        format!("{err:#}").contains("unknown entity missing"),
+        "{err:#}"
+    );
 }
 
 #[test]
@@ -120,15 +134,24 @@ fn registry_rejects_reference_data_that_syncs_both_ways() {
     let mut schema = thing(json!({ "id": { "type": "string" } }));
     schema["x-entity"]["sync"]["direction"] = json!("both");
     let err = load_with(schema).unwrap_err();
-    assert!(format!("{err:#}").contains("cannot sync both ways"), "{err:#}");
+    assert!(
+        format!("{err:#}").contains("cannot sync both ways"),
+        "{err:#}"
+    );
 }
 
 #[test]
 fn registry_requires_closed_schemas() {
     let mut schema = thing(json!({ "id": { "type": "string" } }));
-    schema.as_object_mut().unwrap().remove("additionalProperties");
+    schema
+        .as_object_mut()
+        .unwrap()
+        .remove("additionalProperties");
     let err = load_with(schema).unwrap_err();
-    assert!(format!("{err:#}").contains("additionalProperties"), "{err:#}");
+    assert!(
+        format!("{err:#}").contains("additionalProperties"),
+        "{err:#}"
+    );
 }
 
 #[test]
@@ -136,7 +159,11 @@ fn ddl_adds_new_optional_columns_to_existing_tables() {
     let registry = Registry::load(&schemas_root()).unwrap();
     let sql = platlot_schema::sql::ddl(&registry, platlot_schema::sql::Target::Client);
     // Nullable and defaulted columns can be added to a table that already has rows...
-    assert!(sql.contains("ALTER TABLE \"parcel\" ADD COLUMN IF NOT EXISTS \"purpose_change_note\" text;"));
+    assert!(
+        sql.contains(
+            "ALTER TABLE \"parcel\" ADD COLUMN IF NOT EXISTS \"purpose_change_note\" text;"
+        )
+    );
     assert!(sql.contains("ALTER TABLE \"parcel\" ADD COLUMN IF NOT EXISTS \"photos\" jsonb NOT NULL DEFAULT '[]'::jsonb;"));
     // ...required ones without a default cannot, and the primary key never is.
     assert!(!sql.contains("ADD COLUMN IF NOT EXISTS \"owner_name\""));
@@ -148,9 +175,14 @@ fn ddl_moves_replaced_columns_once() {
     let registry = Registry::load(&schemas_root()).unwrap();
     let sql = platlot_schema::sql::ddl(&registry, platlot_schema::sql::Target::Client);
     // owner_phone (one number) became owner_phones (a list): old values are wrapped and the column dropped.
-    let add = sql.find("ADD COLUMN IF NOT EXISTS \"owner_phones\" jsonb NOT NULL DEFAULT '[]'::jsonb;").unwrap();
+    let add = sql
+        .find("ADD COLUMN IF NOT EXISTS \"owner_phones\" jsonb NOT NULL DEFAULT '[]'::jsonb;")
+        .unwrap();
     let mv = sql.find("UPDATE \"parcel\" SET \"owner_phones\" = jsonb_build_array(\"owner_phone\") WHERE \"owner_phone\" IS NOT NULL;").unwrap();
-    assert!(add < mv, "the new column must exist before values move into it");
+    assert!(
+        add < mv,
+        "the new column must exist before values move into it"
+    );
     assert!(sql.contains("column_name = 'owner_phone'"));
     assert!(sql.contains("ALTER TABLE \"parcel\" DROP COLUMN \"owner_phone\";"));
 }

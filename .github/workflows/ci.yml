@@ -26,8 +26,17 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 20
+      # Photo storage for the server's photo tests.
+      rustfs:
+        image: rustfs/rustfs:1.0.7
+        env:
+          RUSTFS_ACCESS_KEY: platlot
+          RUSTFS_SECRET_KEY: platlot-secret
+        ports:
+          - 9000:9000
     env:
       TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+      TEST_S3_ENDPOINT: http://localhost:9000
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
