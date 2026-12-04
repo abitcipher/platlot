@@ -404,5 +404,8 @@
   "ui.offerPreview": "Offer preview on a narrow screen",
   "ui.offerPreview.tabs": "Separate tab",
   "ui.offerPreview.below": "Below the form",
-  "offer.form_tab": "Offer"
+  "offer.form_tab": "Offer",
+  "pwa.update": "A new version of Platlot is available",
+  "pwa.reload": "Update",
+  "pwa.offline_ready": "Platlot is saved on this device and works offline"
 }

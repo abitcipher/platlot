@@ -12,6 +12,7 @@ import { Toaster } from "./components/ui/sonner";
 import { TooltipProvider } from "./components/ui/tooltip";
 import "./index.css";
 import "./lib/i18n";
+import { registerPwa } from "./lib/pwa";
 import { PrefsProvider } from "./settings/prefs";
 
 if (localStorage.getItem("platlot.theme") === "dark") document.documentElement.classList.add("dark");
@@ -48,3 +49,5 @@ createRoot(document.getElementById("root")!).render(
     </TooltipProvider>
   </StrictMode>,
 );
+
+void registerPwa();

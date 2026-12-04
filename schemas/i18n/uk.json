@@ -410,5 +410,8 @@
   "ui.offerPreview": "Попередній перегляд пропозиції на вузькому екрані",
   "ui.offerPreview.tabs": "Окрема вкладка",
   "ui.offerPreview.below": "Під формою",
-  "offer.form_tab": "Пропозиція"
+  "offer.form_tab": "Пропозиція",
+  "pwa.update": "Доступна нова версія Platlot",
+  "pwa.reload": "Оновити",
+  "pwa.offline_ready": "Platlot збережено на пристрої — працює без інтернету"
 }

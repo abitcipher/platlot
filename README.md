@@ -17,6 +17,19 @@ deploy/           Docker Compose: PostgreSQL + RustFS + server
 tools/            one-off import scripts
 ```
 
+## iPhone and other phones (web app)
+
+The web app is published to GitHub Pages by `.github/workflows/pages.yml` on each
+version tag, or by hand (Actions → Web app → Run workflow); one-time setup:
+Settings → Pages → Source: **GitHub Actions**. Its address is
+`https://<owner>.github.io/platlot/`.
+
+On the iPhone open that address in Safari, then Share → **Add to Home Screen**. It then
+opens full screen, starts without internet, and keeps its data (Safari may delete data
+of sites that are only bookmarked after about 7 days without a visit). A new version is
+offered with an **Update** button. Without the sync server, move data with
+Export → JSON (with photos) and Import → JSON, e.g. via AirDrop.
+
 ## Sync server
 
 To share one register between devices, run the server with Docker: see

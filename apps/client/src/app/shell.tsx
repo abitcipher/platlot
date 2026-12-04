@@ -24,7 +24,8 @@ export function AppHeader({ menu, title, actions }: { menu?: ReactNode; title?: 
   const { t } = useTranslation();
   const current = useSection();
   return (
-    <header className="bg-header text-header-foreground shadow-sm">
+    // Installed on an iPhone the page runs under the status bar: keep clear of it.
+    <header className="bg-header pt-[env(safe-area-inset-top)] text-header-foreground shadow-sm">
       {/* One row: on phones all buttons are icons; below 2xl (1536 px) import,
           export and the sync status too (names in their hints). */}
       <div className="mx-auto flex max-w-[1800px] items-center gap-2 px-3 py-2.5 sm:flex-wrap sm:gap-3 sm:px-6 sm:py-3">
