@@ -4,6 +4,8 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 COPY generated generated
+# Only the server is built here: drop the desktop app from the workspace.
+RUN sed -i 's#, *"apps/client/src-tauri"##' Cargo.toml && grep -q '"crates/server"' Cargo.toml
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo build --release -p platlot-server && cp target/release/platlot-server /platlot-server

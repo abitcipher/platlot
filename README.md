@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/brand/logo.svg" width="166" height="166" alt="MEM logo"></p>
+<p align="center"><img src="assets/brand/logo.svg" width="166" height="166" alt="Plat Lot logo"></p>
 
 ## Plat Lot
 
@@ -16,6 +16,11 @@ crates/server     Axum server (Rust)
 deploy/           Docker Compose: PostgreSQL + RustFS + server
 tools/            one-off import scripts
 ```
+
+## Sync server
+
+To share one register between devices, run the server with Docker: see
+[docs/SERVER.md](docs/SERVER.md).
 
 ## Common commands
 
